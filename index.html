@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title> THE TOW TEAM | Operations Dashboard</title>
+  <title>THE TOW TEAM | Operations Dashboard</title>
 
   <!-- Librerías externas (CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -164,9 +164,7 @@
       margin-bottom: 8px;
     }
 
-    .kpi-icon {
-      font-size: 14px;
-    }
+    .kpi-icon { font-size: 14px; }
 
     .kpi-value {
       font-size: 24px;
@@ -178,14 +176,8 @@
       text-overflow: ellipsis;
     }
 
-    .kpi-value.small-text {
-      font-size: 16px;
-    }
-
-    .kpi-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
+    .kpi-value.small-text { font-size: 16px; }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); }
 
     .color-yellow { color: var(--yellow); }
     .color-blue { color: var(--blue); }
@@ -204,6 +196,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 14px;
+      margin-bottom: 16px;
     }
 
     .card {
@@ -219,6 +212,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
       margin-bottom: 14px;
     }
 
@@ -249,16 +244,8 @@
       pointer-events: none;
     }
 
-    .donut-center .num {
-      font-size: 26px;
-      font-weight: 700;
-    }
-
-    .donut-center .lbl {
-      font-size: 10px;
-      color: var(--text-muted);
-      letter-spacing: 1px;
-    }
+    .donut-center .num { font-size: 26px; font-weight: 700; }
+    .donut-center .lbl { font-size: 10px; color: var(--text-muted); letter-spacing: 1px; }
 
     .donut-legend {
       display: flex;
@@ -278,10 +265,7 @@
     }
 
     /* US MAP */
-    #us-map {
-      width: 100%;
-      height: 240px;
-    }
+    #us-map { width: 100%; height: 240px; }
 
     .state {
       stroke: var(--bg-card);
@@ -290,15 +274,46 @@
       transition: fill 0.2s, opacity 0.2s;
     }
 
-    .state:hover {
-      opacity: 0.8;
-      stroke: var(--yellow);
-      stroke-width: 1.5px;
+    .state:hover { opacity: 0.8; stroke: var(--yellow); stroke-width: 1.5px; }
+    .state.active { stroke: var(--yellow); stroke-width: 2px; }
+
+    /* AGENT TABLE */
+    .table-wrap { overflow-x: auto; }
+
+    table.agent-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
     }
 
-    .state.active {
-      stroke: var(--yellow);
-      stroke-width: 2px;
+    table.agent-table th,
+    table.agent-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid #1f1f24;
+    }
+
+    table.agent-table th {
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.agent-table tbody tr { cursor: pointer; transition: background 0.15s; }
+    table.agent-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+    table.agent-table tbody tr.selected-agent { background: rgba(230, 200, 110, 0.12); }
+
+    .search-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      outline: none;
+      min-width: 200px;
     }
 
     /* TOOLTIP */
@@ -328,9 +343,7 @@
       padding: 16px;
     }
 
-    .modal-overlay.open {
-      display: flex;
-    }
+    .modal-overlay.open { display: flex; }
 
     .modal {
       background: var(--bg-card);
@@ -341,10 +354,7 @@
       padding: 22px;
     }
 
-    .modal h2 {
-      font-size: 18px;
-      margin-bottom: 14px;
-    }
+    .modal h2 { font-size: 18px; margin-bottom: 14px; }
 
     .form-grid {
       display: grid;
@@ -353,11 +363,7 @@
       margin-bottom: 16px;
     }
 
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
 
     .form-group label {
       font-size: 11px;
@@ -376,11 +382,7 @@
       outline: none;
     }
 
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 
     .dropzone {
       border: 1.5px dashed var(--border);
@@ -393,10 +395,7 @@
       cursor: pointer;
     }
 
-    .dropzone:hover {
-      border-color: var(--yellow);
-      color: var(--text-main);
-    }
+    .dropzone:hover { border-color: var(--yellow); color: var(--text-main); }
 
     /* RESPONSIVE */
     @media (max-width: 1300px) {
@@ -416,7 +415,7 @@
   <!-- HEADER -->
   <header class="header">
     <div class="title-group">
-      <div class="subtitle">Operations Control Center • Hoja 1</div>
+      <div class="subtitle">Operations Control Center • Gestion</div>
       <h1>TOW TEAM | OPERATIONS DASHBOARD</h1>
     </div>
 
@@ -441,6 +440,9 @@
       </div>
       <button class="btn btn-reset" id="resetStateBtn" onclick="clearStateFilter()">
         ✕ Estado: <span id="activeStateName"></span>
+      </button>
+      <button class="btn btn-reset" id="resetAgentBtn" onclick="clearAgentFilter()">
+        ✕ Asesor: <span id="activeAgentName"></span>
       </button>
       <button class="btn btn-secondary" onclick="openUploadModal()">📂 Cargar Excel / OneDrive</button>
       <button class="btn btn-primary" onclick="openNewRecordModal()">+ Nuevo Registro</button>
@@ -558,6 +560,37 @@
     </div>
   </section>
 
+  <!-- INFORME POR ASESOR -->
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <span class="card-title">Informe por Asesor (AGENT)</span>
+        <span class="card-hint" style="margin-left: 8px;">Clic en una fila para filtrar</span>
+      </div>
+      <input
+        type="text"
+        id="agentSearch"
+        class="search-input"
+        placeholder="Buscar asesor..."
+        oninput="renderAgentReport(getFilteredData())"
+      />
+    </div>
+    <div class="table-wrap">
+      <table class="agent-table">
+        <thead>
+          <tr>
+            <th>Asesor</th>
+            <th>Total</th>
+            <th>Completados</th>
+            <th>Pendientes</th>
+            <th>% Completado</th>
+          </tr>
+        </thead>
+        <tbody id="agentReportBody"></tbody>
+      </table>
+    </div>
+  </section>
+
   <!-- MAP TOOLTIP -->
   <div class="map-tooltip" id="mapTooltip"></div>
 
@@ -639,7 +672,6 @@
   </div>
 
   <script>
-    // Datos iniciales de ejemplo (basados en las columnas de tu hoja)
     let rawData = [
       { DATE: "2026-12-01", ORIGIN: "Colorado", STAGE: "Completado", STATUS: "3", "ASSIGNMENT ID": "39345092", CASE: "8629903", AGENT: "Sebastián Paredes", TOW: "Other" },
       { DATE: "2026-12-01", ORIGIN: "Oklahoma", STAGE: "Pendiente", STATUS: "4", "ASSIGNMENT ID": "36687537", CASE: "IB", AGENT: "Santiago Morales", TOW: "inbound" },
@@ -660,8 +692,8 @@
     ];
 
     let selectedState = null;
+    let selectedAgent = null;
     let stageChart, dateChart, horizChart, vertChart;
-    let usGeoFeatures = [];
 
     const TOW_COLORS = {
       Agero: "#e6c86e",
@@ -670,7 +702,14 @@
       Other: "#e05a47"
     };
 
-    // Normalizar fechas de Excel (número serial o texto)
+    function normalizeTow(val) {
+      const t = String(val || "").trim().toLowerCase();
+      if (t === "urgenly" || t === "urgently") return "Urgently";
+      if (t === "agero") return "Agero";
+      if (t === "inbound") return "inbound";
+      return "Other";
+    }
+
     function normalizeDate(val) {
       if (!val) return "";
       if (typeof val === "number") {
@@ -694,11 +733,11 @@
         "ASSIGNMENT ID": String(clean["ASSIGNMENT ID"] || "").trim(),
         CASE: String(clean["CASE"] || "").trim(),
         AGENT: String(clean["AGENT"] || "").trim(),
-        TOW: String(clean["TOW"] || "Other").trim()
+        TOW: normalizeTow(clean["TOW"])
       };
     }
 
-    function getFilteredData() {
+    function getFilteredData(ignoreAgent = false) {
       const start = document.getElementById("startDate").value;
       const end = document.getElementById("endDate").value;
       const area = document.getElementById("areaFilter").value;
@@ -706,8 +745,9 @@
       return rawData.filter(r => {
         if (start && r.DATE < start) return false;
         if (end && r.DATE > end) return false;
-        if (area !== "ALL" && r.TOW.toLowerCase() !== area.toLowerCase()) return false;
+        if (area !== "ALL" && normalizeTow(r.TOW) !== normalizeTow(area)) return false;
         if (selectedState && r.ORIGIN.toLowerCase() !== selectedState.toLowerCase()) return false;
+        if (!ignoreAgent && selectedAgent && r.AGENT.toLowerCase() !== selectedAgent.toLowerCase()) return false;
         return true;
       });
     }
@@ -720,21 +760,17 @@
       const completados = data.filter(r => r.STAGE.toLowerCase() === "completado").length;
       const pendientes = total - completados;
 
-      // Asesor líder
       const agentCounts = {};
       data.forEach(r => {
         if (r.AGENT) agentCounts[r.AGENT] = (agentCounts[r.AGENT] || 0) + 1;
       });
       const leaderEntry = Object.entries(agentCounts).sort((a, b) => b[1] - a[1])[0];
 
-      // TOW counts
       const towCounts = { Agero: 0, Urgently: 0, inbound: 0, Other: 0 };
       data.forEach(r => {
-        const key = Object.keys(towCounts).find(k => k.toLowerCase() === r.TOW.toLowerCase()) || "Other";
-        towCounts[key]++;
+        towCounts[normalizeTow(r.TOW)]++;
       });
 
-      // Actualizar KPIs
       document.getElementById("kpiTotal").textContent = total.toLocaleString("es-CO");
       document.getElementById("kpiDone").textContent = completados.toLocaleString("es-CO");
       document.getElementById("kpiDonePct").textContent = pct(completados) + " del total";
@@ -759,13 +795,13 @@
 
       renderCharts(data, completados, pendientes, towCounts);
       updateMapColors(data);
+      renderAgentReport(getFilteredData(true));
     }
 
     function renderCharts(data, completados, pendientes, towCounts) {
       Chart.defaults.color = "#8e8e93";
       Chart.defaults.borderColor = "#26262a";
 
-      // 1. Donut Chart
       if (stageChart) stageChart.destroy();
       stageChart = new Chart(document.getElementById("stageChart"), {
         type: "doughnut",
@@ -787,14 +823,13 @@
         }
       });
 
-      // 2. Line Chart por Fecha
       const dateCounts = {};
       data.forEach(r => {
         if (r.DATE) dateCounts[r.DATE] = (dateCounts[r.DATE] || 0) + 1;
       });
       const sortedDates = Object.keys(dateCounts).sort();
       const lineValues = sortedDates.map(d => dateCounts[d]);
-      const lineLabels = sortedDates.map(d => d.slice(5)); // MM-DD
+      const lineLabels = sortedDates.map(d => d.slice(5));
 
       if (dateChart) dateChart.destroy();
       const ctxLine = document.getElementById("dateChart").getContext("2d");
@@ -833,18 +868,12 @@
       const towVals = towLabels.map(k => towCounts[k]);
       const towCols = towLabels.map(k => TOW_COLORS[k]);
 
-      // 3. Horizontal Bar
       if (horizChart) horizChart.destroy();
       horizChart = new Chart(document.getElementById("horizChart"), {
         type: "bar",
         data: {
           labels: towLabels,
-          datasets: [{
-            data: towVals,
-            backgroundColor: towCols,
-            borderRadius: 6,
-            barThickness: 22
-          }]
+          datasets: [{ data: towVals, backgroundColor: towCols, borderRadius: 6, barThickness: 22 }]
         },
         options: {
           indexAxis: "y",
@@ -858,18 +887,12 @@
         }
       });
 
-      // 4. Vertical Bar
       if (vertChart) vertChart.destroy();
       vertChart = new Chart(document.getElementById("vertChart"), {
         type: "bar",
         data: {
           labels: towLabels,
-          datasets: [{
-            data: towVals,
-            backgroundColor: towCols,
-            borderRadius: 8,
-            barThickness: 38
-          }]
+          datasets: [{ data: towVals, backgroundColor: towCols, borderRadius: 8, barThickness: 38 }]
         },
         options: {
           responsive: true,
@@ -883,18 +906,62 @@
       });
     }
 
-    // Mapa interactivo de EE. UU.
+    function renderAgentReport(data) {
+      const query = (document.getElementById("agentSearch")?.value || "").trim().toLowerCase();
+      const stats = {};
+
+      data.forEach(r => {
+        const agent = r.AGENT || "Sin asignar";
+        if (!stats[agent]) stats[agent] = { agent, total: 0, done: 0, pend: 0 };
+        stats[agent].total++;
+        if (r.STAGE.toLowerCase() === "completado") stats[agent].done++;
+        else stats[agent].pend++;
+      });
+
+      const rows = Object.values(stats)
+        .filter(s => s.agent.toLowerCase().includes(query))
+        .sort((a, b) => b.total - a.total);
+
+      const tbody = document.getElementById("agentReportBody");
+      tbody.innerHTML = rows.map(s => {
+        const pctDone = s.total ? ((s.done / s.total) * 100).toFixed(1).replace(".", ",") + "%" : "0%";
+        const isSelected = selectedAgent && selectedAgent.toLowerCase() === s.agent.toLowerCase();
+        return `
+          <tr class="${isSelected ? "selected-agent" : ""}" onclick="toggleAgentFilter('${s.agent.replace(/'/g, "\\'")}')">
+            <td style="font-weight: 600;">${s.agent}</td>
+            <td>${s.total}</td>
+            <td style="color: var(--blue);">${s.done}</td>
+            <td style="color: var(--red);">${s.pend}</td>
+            <td style="color: var(--yellow);">${pctDone}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function toggleAgentFilter(agent) {
+      selectedAgent = (selectedAgent && selectedAgent.toLowerCase() === agent.toLowerCase()) ? null : agent;
+      document.getElementById("resetAgentBtn").style.display = selectedAgent ? "inline-flex" : "none";
+      document.getElementById("activeAgentName").textContent = selectedAgent || "";
+      updateDashboard();
+    }
+
+    function clearAgentFilter() {
+      selectedAgent = null;
+      document.getElementById("resetAgentBtn").style.display = "none";
+      updateDashboard();
+    }
+
     async function initMap() {
       const svg = d3.select("#us-map");
       const tooltip = d3.select("#mapTooltip");
       try {
         const res = await fetch("https://cdn.jsdelivr.net/npm/us-atlas@3/states-albers-10m.json");
         const us = await res.json();
-        usGeoFeatures = topojson.feature(us, us.objects.states).features;
+        const features = topojson.feature(us, us.objects.states).features;
         const path = d3.geoPath();
 
         svg.selectAll("path")
-          .data(usGeoFeatures)
+          .data(features)
           .enter()
           .append("path")
           .attr("class", "state")
@@ -947,11 +1014,10 @@
       updateDashboard();
     }
 
-    // Lectura de Excel / CSV
     function parseWorkbook(arrayBuffer) {
       const wb = XLSX.read(arrayBuffer, { type: "array" });
-      const firstSheet = wb.SheetNames[0];
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: "" });
+      const sheetName = wb.SheetNames.includes("Gestion") ? "Gestion" : wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
       if (!rows.length) return alert("El archivo no contiene registros.");
       rawData = rows.map(normalizeRow);
       autoSetDateBounds();
@@ -995,7 +1061,6 @@
       }
     }
 
-    // Modales
     function openUploadModal() { document.getElementById("uploadModal").classList.add("open"); }
     function openNewRecordModal() {
       document.getElementById("fDate").value = new Date().toISOString().split("T")[0];
@@ -1015,19 +1080,17 @@
         "ASSIGNMENT ID": document.getElementById("fAssign").value.trim(),
         CASE: document.getElementById("fCase").value.trim(),
         AGENT: document.getElementById("fAgent").value.trim(),
-        TOW: document.getElementById("fTow").value
+        TOW: normalizeTow(document.getElementById("fTow").value)
       });
       document.getElementById("recordForm").reset();
       closeModals();
       updateDashboard();
     }
 
-    // Listeners de filtros
     document.getElementById("startDate").addEventListener("change", updateDashboard);
     document.getElementById("endDate").addEventListener("change", updateDashboard);
     document.getElementById("areaFilter").addEventListener("change", updateDashboard);
 
-    // Inicio
     autoSetDateBounds();
     updateDashboard();
     initMap();
