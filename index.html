@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOW TEAM | Operations Dashboard</title>
+
+  <!-- Librerías externas (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+
+  <style>
+    :root {
+      --bg-body: #0c0c0d;
+      --bg-card: #141416;
+      --bg-input: #1b1b1e;
+      --border: #26262a;
+      --text-main: #f5f5f7;
+      --text-muted: #8e8e93;
+      --yellow: #e6c86e;
+      --blue: #00a8e8;
+      --pink: #c27893;
+      --red: #e05a47;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      padding: 20px 24px;
+      min-height: 100vh;
+    }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .title-group .subtitle {
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .title-group h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .control-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .control-box input,
+    .control-box select {
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .control-box input::-webkit-calendar-picker-indicator {
+      filter: invert(0.7);
+      cursor: pointer;
+    }
+
+    .control-box select option {
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover { opacity: 0.9; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--yellow);
+      color: #111;
+    }
+
+    .btn-secondary {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .btn-reset {
+      background: rgba(224, 90, 71, 0.15);
+      color: var(--red);
+      border: 1px solid rgba(224, 90, 71, 0.35);
+      display: none;
+    }
+
+    /* KPI GRID */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 102px;
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .kpi-icon {
+      font-size: 14px;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-value.small-text {
+      font-size: 16px;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .color-yellow { color: var(--yellow); }
+    .color-blue { color: var(--blue); }
+    .color-pink { color: var(--pink); }
+    .color-red { color: var(--red); }
+
+    /* CHARTS ROWS */
+    .row-mid {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr 1.35fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .row-bot {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .card-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .chart-wrapper {
+      position: relative;
+      flex: 1;
+      min-height: 220px;
+      width: 100%;
+    }
+
+    .donut-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -58%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .donut-center .num {
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .donut-center .lbl {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .donut-legend {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
+    /* US MAP */
+    #us-map {
+      width: 100%;
+      height: 240px;
+    }
+
+    .state {
+      stroke: var(--bg-card);
+      stroke-width: 0.7px;
+      cursor: pointer;
+      transition: fill 0.2s, opacity 0.2s;
+    }
+
+    .state:hover {
+      opacity: 0.8;
+      stroke: var(--yellow);
+      stroke-width: 1.5px;
+    }
+
+    .state.active {
+      stroke: var(--yellow);
+      stroke-width: 2px;
+    }
+
+    /* TOOLTIP */
+    .map-tooltip {
+      position: fixed;
+      background: #1f1f24;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+      z-index: 999;
+    }
+
+    /* MODAL */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 520px;
+      padding: 22px;
+    }
+
+    .modal h2 {
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .form-group input,
+    .form-group select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+
+    .dropzone:hover {
+      border-color: var(--yellow);
+      color: var(--text-main);
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 1300px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+      .row-mid { grid-template-columns: 1fr; }
+      .row-bot { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 650px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="title-group">
+      <div class="subtitle">Operations Control Center • Hoja 1</div>
+      <h1>TOW TEAM | OPERATIONS DASHBOARD</h1>
+    </div>
+
+    <div class="controls">
+      <div class="control-box">
+        <span>📅 Inicio:</span>
+        <input type="date" id="startDate" />
+      </div>
+      <div class="control-box">
+        <span>📅 Fin:</span>
+        <input type="date" id="endDate" />
+      </div>
+      <div class="control-box">
+        <span>Área:</span>
+        <select id="areaFilter">
+          <option value="ALL">TODOS</option>
+          <option value="Agero">Agero</option>
+          <option value="Urgently">Urgently</option>
+          <option value="inbound">inbound</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <button class="btn btn-reset" id="resetStateBtn" onclick="clearStateFilter()">
+        ✕ Estado: <span id="activeStateName"></span>
+      </button>
+      <button class="btn btn-secondary" onclick="openUploadModal()">📂 Cargar Excel / OneDrive</button>
+      <button class="btn btn-primary" onclick="openNewRecordModal()">+ Nuevo Registro</button>
+    </div>
+  </header>
+
+  <!-- KPI CARDS -->
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-top"><span>Total de Registros</span><span class="kpi-icon color-yellow">∿</span></div>
+      <div class="kpi-value" id="kpiTotal">0</div>
+      <div class="kpi-sub">Registros filtrados</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top"><span>Completados</span><span class="kpi-icon color-blue">✔</span></div>
+      <div class="kpi-value" id="kpiDone">0</div>
+      <div class="kpi-sub color-blue" id="kpiDonePct">0% del total</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top"><span>Pendientes</span><span class="kpi-icon color-red">◷</span></div>
+      <div class="kpi-value" id="kpiPend">0</div>
+      <div class="kpi-sub color-red" id="kpiPendPct">0% del total</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top"><span>Asesor Líder</span><span class="kpi-icon color-yellow">♛</span></div>
+      <div class="kpi-value small-text" id="kpiLeader">-</div>
+      <div class="kpi-sub color-yellow" id="kpiLeaderCount">0 casos</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top"><span class="color-yellow">Agero</span><span class="kpi-icon color-yellow">▤</span></div>
+      <div class="kpi-value" id="kpiAgero">0</div>
+      <div class="kpi-sub" id="kpiAgeroPct">0%</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top"><span class="color-blue">Urgently</span><span class="kpi-icon color-blue">▤</span></div>
+      <div class="kpi-value" id="kpiUrgently">0</div>
+      <div class="kpi-sub" id="kpiUrgentlyPct">0%</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top"><span class="color-pink">inbound</span><span class="kpi-icon color-pink">▤</span></div>
+      <div class="kpi-value" id="kpiInbound">0</div>
+      <div class="kpi-sub" id="kpiInboundPct">0%</div>
+    </div>
+
+    <div class="kpi-card">
+      <div class="kpi-top"><span class="color-red">Other</span><span class="kpi-icon color-red">▤</span></div>
+      <div class="kpi-value" id="kpiOther">0</div>
+      <div class="kpi-sub" id="kpiOtherPct">0%</div>
+    </div>
+  </section>
+
+  <!-- MIDDLE CHARTS -->
+  <section class="row-mid">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Registros por Estatus (STAGE)</span>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="stageChart"></canvas>
+        <div class="donut-center">
+          <div class="num" id="donutTotal">0</div>
+          <div class="lbl">TOTAL</div>
+        </div>
+      </div>
+      <div class="donut-legend">
+        <span><span class="dot" style="background: var(--yellow);"></span>Completado: <strong id="legDone">0</strong></span>
+        <span><span class="dot" style="background: var(--blue);"></span>Pendiente: <strong id="legPend">0</strong></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Tendencia de Registros por Fecha (DATE)</span>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="dateChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Distribución por Estado (ORIGIN)</span>
+        <span class="card-hint">Clic para filtrar</span>
+      </div>
+      <div id="map-container">
+        <svg id="us-map" viewBox="0 0 975 610"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM CHARTS -->
+  <section class="row-bot">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Volumen por Tipo de Servicio (TOW AREA)</span>
+      </div>
+      <div class="chart-wrapper" style="min-height: 190px;">
+        <canvas id="horizChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Cantidad de Registros por TOW AREA</span>
+      </div>
+      <div class="chart-wrapper" style="min-height: 190px;">
+        <canvas id="vertChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAP TOOLTIP -->
+  <div class="map-tooltip" id="mapTooltip"></div>
+
+  <!-- MODAL: CARGAR EXCEL / ONEDRIVE -->
+  <div class="modal-overlay" id="uploadModal">
+    <div class="modal">
+      <h2>Cargar archivo Excel de seguimiento</h2>
+      <div class="dropzone" onclick="document.getElementById('fileInput').click()">
+        Haz clic aquí para seleccionar tu archivo <strong>.xlsx, .xls o .csv</strong><br>
+        <span style="font-size:11px;">Columnas: DATE, ORIGIN, STAGE, STATUS, ASSIGNMENT ID, CASE, AGENT, TOW</span>
+      </div>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleFileUpload(event)" />
+
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label>O pega un enlace directo de descarga (OneDrive / SharePoint público)</label>
+        <input type="url" id="oneDriveUrl" placeholder="https://..." />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="exportToExcel()">⬇ Exportar actual (.xlsx)</button>
+        <button class="btn btn-secondary" onclick="closeModals()">Cancelar</button>
+        <button class="btn btn-primary" onclick="loadFromUrl()">Cargar desde URL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO REGISTRO -->
+  <div class="modal-overlay" id="newRecordModal">
+    <div class="modal">
+      <h2>+ Nuevo Registro</h2>
+      <form id="recordForm" onsubmit="addRecord(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>DATE</label>
+            <input type="date" id="fDate" required />
+          </div>
+          <div class="form-group">
+            <label>ORIGIN (Estado EE. UU.)</label>
+            <input type="text" id="fOrigin" placeholder="Ej: Florida" required />
+          </div>
+          <div class="form-group">
+            <label>STAGE</label>
+            <select id="fStage">
+              <option value="Completado">Completado</option>
+              <option value="Pendiente">Pendiente</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>STATUS</label>
+            <input type="text" id="fStatus" placeholder="Ej: 1" />
+          </div>
+          <div class="form-group">
+            <label>ASSIGNMENT ID</label>
+            <input type="text" id="fAssign" placeholder="Ej: 23756669" />
+          </div>
+          <div class="form-group">
+            <label>CASE</label>
+            <input type="text" id="fCase" placeholder="Ej: C8078673 o N/A" />
+          </div>
+          <div class="form-group">
+            <label>AGENT</label>
+            <input type="text" id="fAgent" placeholder="Ej: Daniel Mendoza" required />
+          </div>
+          <div class="form-group">
+            <label>TOW</label>
+            <select id="fTow">
+              <option value="Agero">Agero</option>
+              <option value="Urgently">Urgently</option>
+              <option value="inbound">inbound</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Registro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Datos iniciales de ejemplo (basados en las columnas de tu hoja)
+    let rawData = [
+      { DATE: "2026-12-01", ORIGIN: "Colorado", STAGE: "Completado", STATUS: "3", "ASSIGNMENT ID": "39345092", CASE: "8629903", AGENT: "Sebastián Paredes", TOW: "Other" },
+      { DATE: "2026-12-01", ORIGIN: "Oklahoma", STAGE: "Pendiente", STATUS: "4", "ASSIGNMENT ID": "36687537", CASE: "IB", AGENT: "Santiago Morales", TOW: "inbound" },
+      { DATE: "2026-12-02", ORIGIN: "Texas", STAGE: "Completado", STATUS: "2", "ASSIGNMENT ID": "40587988", CASE: "N/A", AGENT: "Mateo Herrera", TOW: "Other" },
+      { DATE: "2026-12-04", ORIGIN: "Colorado", STAGE: "Completado", STATUS: "7", "ASSIGNMENT ID": "60992979", CASE: "C7022674", AGENT: "Daniel Mendoza", TOW: "Agero" },
+      { DATE: "2026-12-05", ORIGIN: "North Carolina", STAGE: "Completado", STATUS: "5", "ASSIGNMENT ID": "76238574", CASE: "C1790481", AGENT: "Mateo Herrera", TOW: "Agero" },
+      { DATE: "2026-12-07", ORIGIN: "Oregon", STAGE: "Completado", STATUS: "1", "ASSIGNMENT ID": "52235350", CASE: "8787277", AGENT: "Daniel Mendoza", TOW: "Urgently" },
+      { DATE: "2026-12-08", ORIGIN: "Florida", STAGE: "Completado", STATUS: "2", "ASSIGNMENT ID": "23756669", CASE: "C8078673", AGENT: "Camila Rojas", TOW: "Agero" },
+      { DATE: "2026-12-09", ORIGIN: "South Dakota", STAGE: "Pendiente", STATUS: "7", "ASSIGNMENT ID": "84752529", CASE: "8817870", AGENT: "Andrés Navarro", TOW: "Urgently" },
+      { DATE: "2026-12-11", ORIGIN: "Louisiana", STAGE: "Pendiente", STATUS: "6", "ASSIGNMENT ID": "30868105", CASE: "8900581", AGENT: "Andrés Navarro", TOW: "Urgently" },
+      { DATE: "2026-12-15", ORIGIN: "Pennsylvania", STAGE: "Completado", STATUS: "5", "ASSIGNMENT ID": "47338124", CASE: "C3678638", AGENT: "Mariana Ortega", TOW: "Agero" },
+      { DATE: "2026-12-20", ORIGIN: "Kentucky", STAGE: "Completado", STATUS: "4", "ASSIGNMENT ID": "15831819", CASE: "IB", AGENT: "Isabella Vargas", TOW: "inbound" },
+      { DATE: "2026-12-21", ORIGIN: "Delaware", STAGE: "Completado", STATUS: "1", "ASSIGNMENT ID": "13356886", CASE: "N/A", AGENT: "Santiago Morales", TOW: "Other" },
+      { DATE: "2026-12-25", ORIGIN: "Hawaii", STAGE: "Pendiente", STATUS: "3", "ASSIGNMENT ID": "82394227", CASE: "C6438436", AGENT: "Daniel Mendoza", TOW: "Agero" },
+      { DATE: "2026-12-27", ORIGIN: "California", STAGE: "Completado", STATUS: "6", "ASSIGNMENT ID": "81498611", CASE: "8234628", AGENT: "Daniel Mendoza", TOW: "Urgently" },
+      { DATE: "2026-12-28", ORIGIN: "Iowa", STAGE: "Pendiente", STATUS: "3", "ASSIGNMENT ID": "23556182", CASE: "IB", AGENT: "Sofía Delgado", TOW: "inbound" },
+      { DATE: "2026-12-31", ORIGIN: "Washington", STAGE: "Pendiente", STATUS: "1", "ASSIGNMENT ID": "45351479", CASE: "8632342", AGENT: "Mateo Herrera", TOW: "Urgently" }
+    ];
+
+    let selectedState = null;
+    let stageChart, dateChart, horizChart, vertChart;
+    let usGeoFeatures = [];
+
+    const TOW_COLORS = {
+      Agero: "#e6c86e",
+      Urgently: "#00a8e8",
+      inbound: "#c27893",
+      Other: "#e05a47"
+    };
+
+    // Normalizar fechas de Excel (número serial o texto)
+    function normalizeDate(val) {
+      if (!val) return "";
+      if (typeof val === "number") {
+        const d = new Date(Math.round((val - 25569) * 86400 * 1000));
+        return d.toISOString().split("T")[0];
+      }
+      const str = String(val).trim();
+      const iso = new Date(str);
+      if (!isNaN(iso)) return iso.toISOString().split("T")[0];
+      return str.slice(0, 10);
+    }
+
+    function normalizeRow(row) {
+      const clean = {};
+      Object.keys(row).forEach(k => clean[k.trim().toUpperCase()] = row[k]);
+      return {
+        DATE: normalizeDate(clean["DATE"]),
+        ORIGIN: String(clean["ORIGIN"] || "").trim(),
+        STAGE: String(clean["STAGE"] || "").trim(),
+        STATUS: String(clean["STATUS"] || "").trim(),
+        "ASSIGNMENT ID": String(clean["ASSIGNMENT ID"] || "").trim(),
+        CASE: String(clean["CASE"] || "").trim(),
+        AGENT: String(clean["AGENT"] || "").trim(),
+        TOW: String(clean["TOW"] || "Other").trim()
+      };
+    }
+
+    function getFilteredData() {
+      const start = document.getElementById("startDate").value;
+      const end = document.getElementById("endDate").value;
+      const area = document.getElementById("areaFilter").value;
+
+      return rawData.filter(r => {
+        if (start && r.DATE < start) return false;
+        if (end && r.DATE > end) return false;
+        if (area !== "ALL" && r.TOW.toLowerCase() !== area.toLowerCase()) return false;
+        if (selectedState && r.ORIGIN.toLowerCase() !== selectedState.toLowerCase()) return false;
+        return true;
+      });
+    }
+
+    function updateDashboard() {
+      const data = getFilteredData();
+      const total = data.length;
+      const pct = n => total ? ((n / total) * 100).toFixed(1).replace(".", ",") + "%" : "0%";
+
+      const completados = data.filter(r => r.STAGE.toLowerCase() === "completado").length;
+      const pendientes = total - completados;
+
+      // Asesor líder
+      const agentCounts = {};
+      data.forEach(r => {
+        if (r.AGENT) agentCounts[r.AGENT] = (agentCounts[r.AGENT] || 0) + 1;
+      });
+      const leaderEntry = Object.entries(agentCounts).sort((a, b) => b[1] - a[1])[0];
+
+      // TOW counts
+      const towCounts = { Agero: 0, Urgently: 0, inbound: 0, Other: 0 };
+      data.forEach(r => {
+        const key = Object.keys(towCounts).find(k => k.toLowerCase() === r.TOW.toLowerCase()) || "Other";
+        towCounts[key]++;
+      });
+
+      // Actualizar KPIs
+      document.getElementById("kpiTotal").textContent = total.toLocaleString("es-CO");
+      document.getElementById("kpiDone").textContent = completados.toLocaleString("es-CO");
+      document.getElementById("kpiDonePct").textContent = pct(completados) + " del total";
+      document.getElementById("kpiPend").textContent = pendientes.toLocaleString("es-CO");
+      document.getElementById("kpiPendPct").textContent = pct(pendientes) + " del total";
+
+      document.getElementById("kpiLeader").textContent = leaderEntry ? leaderEntry[0] : "-";
+      document.getElementById("kpiLeaderCount").textContent = leaderEntry ? `${leaderEntry[1]} casos` : "0 casos";
+
+      document.getElementById("kpiAgero").textContent = towCounts.Agero;
+      document.getElementById("kpiAgeroPct").textContent = pct(towCounts.Agero);
+      document.getElementById("kpiUrgently").textContent = towCounts.Urgently;
+      document.getElementById("kpiUrgentlyPct").textContent = pct(towCounts.Urgently);
+      document.getElementById("kpiInbound").textContent = towCounts.inbound;
+      document.getElementById("kpiInboundPct").textContent = pct(towCounts.inbound);
+      document.getElementById("kpiOther").textContent = towCounts.Other;
+      document.getElementById("kpiOtherPct").textContent = pct(towCounts.Other);
+
+      document.getElementById("donutTotal").textContent = total.toLocaleString("es-CO");
+      document.getElementById("legDone").textContent = completados;
+      document.getElementById("legPend").textContent = pendientes;
+
+      renderCharts(data, completados, pendientes, towCounts);
+      updateMapColors(data);
+    }
+
+    function renderCharts(data, completados, pendientes, towCounts) {
+      Chart.defaults.color = "#8e8e93";
+      Chart.defaults.borderColor = "#26262a";
+
+      // 1. Donut Chart
+      if (stageChart) stageChart.destroy();
+      stageChart = new Chart(document.getElementById("stageChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Completado", "Pendiente"],
+          datasets: [{
+            data: [completados, pendientes],
+            backgroundColor: ["#e6c86e", "#00a8e8"],
+            borderColor: "#141416",
+            borderWidth: 3,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // 2. Line Chart por Fecha
+      const dateCounts = {};
+      data.forEach(r => {
+        if (r.DATE) dateCounts[r.DATE] = (dateCounts[r.DATE] || 0) + 1;
+      });
+      const sortedDates = Object.keys(dateCounts).sort();
+      const lineValues = sortedDates.map(d => dateCounts[d]);
+      const lineLabels = sortedDates.map(d => d.slice(5)); // MM-DD
+
+      if (dateChart) dateChart.destroy();
+      const ctxLine = document.getElementById("dateChart").getContext("2d");
+      const grad = ctxLine.createLinearGradient(0, 0, 0, 220);
+      grad.addColorStop(0, "rgba(0, 168, 232, 0.28)");
+      grad.addColorStop(1, "rgba(0, 168, 232, 0)");
+
+      dateChart = new Chart(ctxLine, {
+        type: "line",
+        data: {
+          labels: lineLabels,
+          datasets: [{
+            label: "Registros",
+            data: lineValues,
+            borderColor: "#00a8e8",
+            backgroundColor: grad,
+            fill: true,
+            tension: 0.35,
+            pointBackgroundColor: "#e6c86e",
+            pointBorderColor: "#141416",
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "#202024" } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      const towLabels = ["Agero", "Urgently", "inbound", "Other"];
+      const towVals = towLabels.map(k => towCounts[k]);
+      const towCols = towLabels.map(k => TOW_COLORS[k]);
+
+      // 3. Horizontal Bar
+      if (horizChart) horizChart.destroy();
+      horizChart = new Chart(document.getElementById("horizChart"), {
+        type: "bar",
+        data: {
+          labels: towLabels,
+          datasets: [{
+            data: towVals,
+            backgroundColor: towCols,
+            borderRadius: 6,
+            barThickness: 22
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: "#202024" } },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+
+      // 4. Vertical Bar
+      if (vertChart) vertChart.destroy();
+      vertChart = new Chart(document.getElementById("vertChart"), {
+        type: "bar",
+        data: {
+          labels: towLabels,
+          datasets: [{
+            data: towVals,
+            backgroundColor: towCols,
+            borderRadius: 8,
+            barThickness: 38
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: "#202024" } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // Mapa interactivo de EE. UU.
+    async function initMap() {
+      const svg = d3.select("#us-map");
+      const tooltip = d3.select("#mapTooltip");
+      try {
+        const res = await fetch("https://cdn.jsdelivr.net/npm/us-atlas@3/states-albers-10m.json");
+        const us = await res.json();
+        usGeoFeatures = topojson.feature(us, us.objects.states).features;
+        const path = d3.geoPath();
+
+        svg.selectAll("path")
+          .data(usGeoFeatures)
+          .enter()
+          .append("path")
+          .attr("class", "state")
+          .attr("d", path)
+          .attr("fill", "#163547")
+          .on("mousemove", function (event, d) {
+            const name = d.properties.name;
+            const count = getFilteredData().filter(r => r.ORIGIN.toLowerCase() === name.toLowerCase()).length;
+            tooltip
+              .style("opacity", 1)
+              .style("left", (event.clientX + 12) + "px")
+              .style("top", (event.clientY - 28) + "px")
+              .html(`<strong>${name}</strong>: ${count} registros`);
+          })
+          .on("mouseleave", () => tooltip.style("opacity", 0))
+          .on("click", function (event, d) {
+            const name = d.properties.name;
+            selectedState = (selectedState === name) ? null : name;
+            document.getElementById("resetStateBtn").style.display = selectedState ? "inline-flex" : "none";
+            document.getElementById("activeStateName").textContent = selectedState || "";
+            updateDashboard();
+          });
+
+        updateMapColors(getFilteredData());
+      } catch (e) {
+        console.error("No se pudo cargar el mapa:", e);
+      }
+    }
+
+    function updateMapColors(data) {
+      const counts = {};
+      data.forEach(r => {
+        const st = r.ORIGIN.toLowerCase();
+        counts[st] = (counts[st] || 0) + 1;
+      });
+      const max = Math.max(1, ...Object.values(counts));
+      const colorScale = d3.scaleLinear().domain([0, max]).range(["#103b54", "#00a8e8"]);
+
+      d3.selectAll("#us-map path.state")
+        .attr("fill", d => {
+          const c = counts[d.properties.name.toLowerCase()] || 0;
+          return c > 0 ? colorScale(c) : "#1a2b36";
+        })
+        .classed("active", d => selectedState && d.properties.name.toLowerCase() === selectedState.toLowerCase());
+    }
+
+    function clearStateFilter() {
+      selectedState = null;
+      document.getElementById("resetStateBtn").style.display = "none";
+      updateDashboard();
+    }
+
+    // Lectura de Excel / CSV
+    function parseWorkbook(arrayBuffer) {
+      const wb = XLSX.read(arrayBuffer, { type: "array" });
+      const firstSheet = wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: "" });
+      if (!rows.length) return alert("El archivo no contiene registros.");
+      rawData = rows.map(normalizeRow);
+      autoSetDateBounds();
+      updateDashboard();
+      closeModals();
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => parseWorkbook(e.target.result);
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function loadFromUrl() {
+      const url = document.getElementById("oneDriveUrl").value.trim();
+      if (!url) return alert("Pega un enlace válido.");
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("No se pudo descargar");
+        const buf = await res.arrayBuffer();
+        parseWorkbook(buf);
+      } catch (err) {
+        alert("No se pudo acceder al enlace por restricciones de CORS/privacidad de OneDrive. Descarga el archivo .xlsx y súbelo con el selector superior.");
+      }
+    }
+
+    function exportToExcel() {
+      const ws = XLSX.utils.json_to_sheet(rawData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Gestion");
+      XLSX.writeFile(wb, "Tow_Dashboard_Actualizado.xlsx");
+    }
+
+    function autoSetDateBounds() {
+      const dates = rawData.map(r => r.DATE).filter(Boolean).sort();
+      if (dates.length) {
+        document.getElementById("startDate").value = dates[0];
+        document.getElementById("endDate").value = dates[dates.length - 1];
+      }
+    }
+
+    // Modales
+    function openUploadModal() { document.getElementById("uploadModal").classList.add("open"); }
+    function openNewRecordModal() {
+      document.getElementById("fDate").value = new Date().toISOString().split("T")[0];
+      document.getElementById("newRecordModal").classList.add("open");
+    }
+    function closeModals() {
+      document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("open"));
+    }
+
+    function addRecord(e) {
+      e.preventDefault();
+      rawData.push({
+        DATE: document.getElementById("fDate").value,
+        ORIGIN: document.getElementById("fOrigin").value.trim(),
+        STAGE: document.getElementById("fStage").value,
+        STATUS: document.getElementById("fStatus").value.trim(),
+        "ASSIGNMENT ID": document.getElementById("fAssign").value.trim(),
+        CASE: document.getElementById("fCase").value.trim(),
+        AGENT: document.getElementById("fAgent").value.trim(),
+        TOW: document.getElementById("fTow").value
+      });
+      document.getElementById("recordForm").reset();
+      closeModals();
+      updateDashboard();
+    }
+
+    // Listeners de filtros
+    document.getElementById("startDate").addEventListener("change", updateDashboard);
+    document.getElementById("endDate").addEventListener("change", updateDashboard);
+    document.getElementById("areaFilter").addEventListener("change", updateDashboard);
+
+    // Inicio
+    autoSetDateBounds();
+    updateDashboard();
+    initMap();
+  </script>
+</body>
+</html>
