@@ -42,6 +42,12 @@
     .control-box input::-webkit-calendar-picker-indicator { filter: invert(0.7); cursor: pointer; }
     .control-box select option { background: var(--bg-card); color: var(--text-main); }
 
+    .search-input {
+      background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main);
+      border-radius: 8px; padding: 7px 12px; font-size: 12px; outline: none; min-width: 210px;
+    }
+    .search-input:focus { border-color: var(--yellow); }
+
     .btn {
       border: none; border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 600;
       cursor: pointer; transition: opacity 0.2s, transform 0.1s; display: inline-flex; align-items: center; gap: 6px;
@@ -377,7 +383,7 @@
       <h2>Cargar Excel multi-hoja (1 hoja por asesor)</h2>
       <div class="dropzone" onclick="document.getElementById('fileInput').click()">
         Haz clic aquí para seleccionar tu archivo <strong>.xlsx, .xls o .csv</strong><br>
-        <span style="font-size:11px;">Columnas: PEN, AVA ?, STATUS, STATE NAME, DATE, STATE, ASSIG ID, CASE ID, LINK, CODE, LAST CALL, CHEK</span>
+        <span style="font-size:11px;">Columnas: PEN, AVA ?, STATUS, STATE NAME, DATE, STATE, ASSIG ID, CASE ID, LINK, CODE, LAST CALL, CHECK/CHEK</span>
       </div>
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleFileUpload(event)" />
       <div class="form-group" style="margin-bottom: 14px;">
@@ -458,10 +464,22 @@
     let currentPage = 1;
     let stageChart, dateChart, horizChart, subChart;
 
-    // 1. Área por CASE ID
+    function normHeader(h) {
+      return String(h ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+    }
+
+    function escapeAttr(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&")
+        .replace(/"/g, """)
+        .replace(/'/g, "'")
+        .replace(/</g, "<")
+        .replace(/>/g, ">");
+    }
+
     function classifyAreaByCaseId(caseId) {
       const val = String(caseId ?? "").trim();
-      if (!val || val.toLowerCase() === "n/a" || val.toLowerCase() === "nan" || val.toLowerCase() === "null") {
+      if (!val || ["n/a", "nan", "null"].includes(val.toLowerCase())) {
         return "Other";
       }
       const upper = val.toUpperCase();
@@ -471,7 +489,6 @@
       return "Other";
     }
 
-    // 2. STAGE por CODE (5, 6, 7 = Completado; resto = Pendiente)
     function classifyStageByCode(code) {
       const str = String(code ?? "").trim();
       const num = Number(str);
@@ -481,7 +498,6 @@
       return "Pendiente";
     }
 
-    // 3. Normalizar estado operativo (sub-segmentación)
     function normalizeSubstatus(val) {
       const raw = String(val ?? "").trim().toLowerCase().replace(/\s+/g, " ");
       const map = {
@@ -511,48 +527,113 @@
       return str.slice(0, 10);
     }
 
-    function normalizeRow(row, sheetAgent = "", idx = 0) {
+    function shouldSkipSheet(sheetName) {
+      const n = String(sheetName || "").trim().toLowerCase();
+      return (
+        ["hoja 2", "hoja2", "sheet2", "template", "plantilla", "resumen", "summary", "config"].includes(n) ||
+        n.startsWith("copia de")
+      );
+    }
+
+    function normalizeMatrixRow(headers, rawRow, sheetAgent, idx) {
       const clean = {};
-      Object.keys(row).forEach(k => clean[String(k).trim().toUpperCase()] = row[k]);
+      headers.forEach((h, i) => {
+        if (h) clean[h] = rawRow[i];
+      });
 
       const caseId = String(clean["CASE ID"] ?? clean["CASE"] ?? "").trim();
+      const assigId = String(clean["ASSIG ID"] ?? clean["ASSIGNMENT ID"] ?? "").trim();
       const code = String(clean["CODE"] ?? clean["TOW"] ?? "").trim();
       const rawStatus = clean["STATUS"] || clean["SUBSTATUS"] || clean["PEN"] || "";
+      const dateVal = normalizeDate(clean["DATE"]);
+      const originVal = String(clean["STATE NAME"] || clean["ORIGIN"] || clean["STATE"] || "").trim();
 
       return {
         _idx: idx,
-        DATE: normalizeDate(clean["DATE"]),
-        ORIGIN: String(clean["STATE NAME"] || clean["ORIGIN"] || clean["STATE"] || "").trim(),
-        "ASSIGNMENT ID": String(clean["ASSIG ID"] || clean["ASSIGNMENT ID"] || "").trim(),
+        DATE: dateVal,
+        ORIGIN: originVal,
+        "ASSIGNMENT ID": assigId,
         CASE: caseId,
         AGENT: String(sheetAgent || clean["AGENT"] || "Sin asignar").trim(),
         CODE: code,
         TOW: classifyAreaByCaseId(caseId),
         STAGE: classifyStageByCode(code),
-        SUBSTATUS: normalizeSubstatus(rawStatus)
+        SUBSTATUS: normalizeSubstatus(rawStatus),
+        CHECK: String(clean["CHECK"] ?? clean["CHEK"] ?? "").trim()
       };
     }
 
-    function shouldSkipSheet(sheetName) {
-      const n = String(sheetName || "").trim().toLowerCase();
-      return ["hoja 2", "hoja2", "sheet2", "template", "plantilla", "resumen", "summary", "config"].includes(n);
-    }
-
     function parseWorkbook(arrayBuffer) {
-      const wb = XLSX.read(arrayBuffer, { type: "array" });
+      const wb = XLSX.read(arrayBuffer, { type: "array", cellDates: false });
       const combined = [];
+      const skippedSheets = [];
 
       wb.SheetNames.forEach(sheetName => {
-        if (shouldSkipSheet(sheetName)) return;
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
-        rows.forEach(r => {
-          const norm = normalizeRow(r, sheetName, combined.length);
-          const hasData = norm["ASSIGNMENT ID"] || norm.CASE || norm.ORIGIN || norm.DATE || norm.CODE || norm.SUBSTATUS !== "Sin clasificar";
-          if (hasData) combined.push(norm);
+        const cleanName = String(sheetName || "").trim();
+        if (shouldSkipSheet(cleanName)) return;
+
+        const ws = wb.Sheets[sheetName];
+        if (!ws) return;
+
+        const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+        if (!matrix || matrix.length < 2) {
+          skippedSheets.push({ sheet: cleanName, reason: "sin filas" });
+          return;
+        }
+
+        const headerRowIdx = matrix.findIndex(r => {
+          const joined = (r || []).map(normHeader).join("|");
+          return (
+            joined.includes("ASSIG ID") ||
+            joined.includes("ASSIGNMENT ID") ||
+            joined.includes("CASE ID") ||
+            joined.includes("STATUS")
+          );
         });
+
+        if (headerRowIdx === -1) {
+          skippedSheets.push({ sheet: cleanName, reason: "sin encabezados reconocibles" });
+          return;
+        }
+
+        const headers = (matrix[headerRowIdx] || []).map(normHeader);
+        let addedInSheet = 0;
+
+        for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+          const rawRow = matrix[r] || [];
+          const norm = normalizeMatrixRow(headers, rawRow, cleanName, combined.length);
+
+          if (/^(total|subtotal)\b/i.test(norm.CASE) || /^(total|subtotal)\b/i.test(norm["ASSIGNMENT ID"])) {
+            continue;
+          }
+
+          const hasData =
+            norm["ASSIGNMENT ID"] ||
+            norm.CASE ||
+            norm.ORIGIN ||
+            norm.DATE ||
+            norm.CODE ||
+            norm.SUBSTATUS !== "Sin clasificar";
+
+          if (hasData) {
+            combined.push(norm);
+            addedInSheet++;
+          }
+        }
+
+        if (addedInSheet === 0) {
+          skippedSheets.push({ sheet: cleanName, reason: "0 filas válidas (vacía o filtro activo)" });
+        }
       });
 
-      if (!combined.length) return alert("No se encontraron registros válidos en las hojas del archivo.");
+      if (skippedSheets.length) {
+        console.warn("Hojas omitidas en la carga:", skippedSheets);
+      }
+
+      if (!combined.length) {
+        return alert("No se encontraron registros válidos en las hojas del archivo.");
+      }
+
       rawData = combined;
       currentPage = 1;
       autoSetDateBounds();
@@ -584,7 +665,6 @@
       });
     }
 
-    // Filtros interactivos
     function setStageFilter(stage) {
       selectedStage = stage;
       currentPage = 1;
@@ -632,7 +712,7 @@
       document.getElementById("activeAgentName").textContent = selectedAgent || "";
       updateDashboard();
     }
-    function clearAgentFilter() { toggleAgentFilter(selectedAgent); }
+    function clearAgentFilter() { if (selectedAgent) toggleAgentFilter(selectedAgent); }
 
     function clearStateFilter() {
       selectedState = null;
@@ -704,8 +784,8 @@
       const list = [...SUBSTATUSES, ...(counts["Sin clasificar"] > 0 ? ["Sin clasificar"] : [])];
 
       grid.innerHTML = list.map(s => `
-        <div class="sub-pill-card ${activeSub === s ? "active" : ""}" onclick="toggleSubstatusFilter('${s}')">
-          <span class="sub-name">${s}</span>
+        <div class="sub-pill-card ${activeSub === s ? "active" : ""}" onclick="toggleSubstatusFilter('${escapeAttr(s)}')">
+          <span class="sub-name">${escapeAttr(s)}</span>
           <span class="sub-count">${counts[s]}</span>
         </div>
       `).join("");
@@ -793,13 +873,13 @@
         const pills = AREAS.map(area => `<span class="area-pill"><i class="dot" style="background:${TOW_COLORS[area]};width:7px;height:7px;margin-right:2px;"></i>${area}: <strong>${a.areas[area]}</strong></span>`).join("");
 
         return `
-          <div class="agent-card ${active ? "active" : ""}" onclick="toggleAgentFilter('${a.agent.replace(/'/g, "\\'")}')">
+          <div class="agent-card ${active ? "active" : ""}" data-agent="${escapeAttr(a.agent)}" onclick="toggleAgentFilter(this.dataset.agent)">
             <div class="agent-top">
               <div class="agent-ring" style="background: conic-gradient(#00a8e8 ${deg}deg, #252936 0deg);">
                 <span>${pct.toFixed(1)}%</span>
               </div>
               <div style="min-width:0;flex:1;">
-                <div class="agent-name" title="${a.agent}">${a.agent}</div>
+                <div class="agent-name" title="${escapeAttr(a.agent)}">${escapeAttr(a.agent)}</div>
                 <div class="agent-metrics">
                   <div><span class="lbl">Comp.</span><span class="val color-blue">${a.done}</span></div>
                   <div><span class="lbl">Pend.</span><span class="val color-yellow">${a.pend}</span></div>
@@ -842,13 +922,13 @@
         const isDone = stage === "Completado";
         return `
           <tr>
-            <td>${r["ASSIGNMENT ID"] || r._idx + 1}</td>
-            <td>${r.DATE || "-"}</td>
-            <td style="font-weight:600;">${r.AGENT || "-"}</td>
-            <td><span class="badge badge-area">${r.CASE || "(Vacío)"} → ${area}</span></td>
-            <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">CODE ${r.CODE || "-"} • ${stage}</span></td>
-            <td><span class="badge badge-sub">${normalizeSubstatus(r.SUBSTATUS)}</span></td>
-            <td style="color:var(--text-muted);">${r.ORIGIN || "-"}</td>
+            <td>${escapeAttr(r["ASSIGNMENT ID"] || r._idx + 1)}</td>
+            <td>${escapeAttr(r.DATE || "-")}</td>
+            <td style="font-weight:600;">${escapeAttr(r.AGENT || "-")}</td>
+            <td><span class="badge badge-area">${escapeAttr(r.CASE || "(Vacío)")} → ${escapeAttr(area)}</span></td>
+            <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">CODE ${escapeAttr(r.CODE || "-")} • ${escapeAttr(stage)}</span></td>
+            <td><span class="badge badge-sub">${escapeAttr(normalizeSubstatus(r.SUBSTATUS))}</span></td>
+            <td style="color:var(--text-muted);">${escapeAttr(r.ORIGIN || "-")}</td>
             <td>
               <button class="icon-btn" title="Editar" onclick="editRecord(${r._idx})">✎</button>
               <button class="icon-btn" title="Eliminar" onclick="deleteRecord(${r._idx})">🗑</button>
@@ -878,7 +958,7 @@
             const name = d.properties.name;
             const count = getFilteredData().filter(r => r.ORIGIN.toLowerCase() === name.toLowerCase()).length;
             tooltip.style("opacity", 1).style("left", (event.clientX + 12) + "px").style("top", (event.clientY - 28) + "px")
-              .html(`<strong>${name}</strong>: ${count} registros`);
+              .html(`<strong>${escapeAttr(name)}</strong>: ${count} registros`);
           })
           .on("mouseleave", () => tooltip.style("opacity", 0))
           .on("click", (event, d) => {
