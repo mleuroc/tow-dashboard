@@ -42,6 +42,12 @@
     .control-box input::-webkit-calendar-picker-indicator { filter: invert(0.7); cursor: pointer; }
     .control-box select option { background: var(--bg-card); color: var(--text-main); }
 
+    .search-input {
+      background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main);
+      padding: 7px 12px; border-radius: 8px; font-size: 12px; outline: none; min-width: 210px;
+    }
+    .search-input:focus { border-color: var(--yellow); }
+
     .btn {
       border: none; border-radius: 8px; padding: 8px 14px; font-size: 12px; font-weight: 600;
       cursor: pointer; transition: opacity 0.2s, transform 0.1s; display: inline-flex; align-items: center; gap: 6px;
@@ -50,6 +56,7 @@
     .btn:active { transform: scale(0.98); }
     .btn-primary { background: var(--yellow); color: #111; }
     .btn-secondary { background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(224, 90, 71, 0.15); color: var(--red); border: 1px solid rgba(224, 90, 71, 0.35); }
     .btn-reset { background: rgba(224, 90, 71, 0.15); color: var(--red); border: 1px solid rgba(224, 90, 71, 0.35); display: none; }
 
     /* KPI GRID */
@@ -124,6 +131,7 @@
     table.detail-table th, table.detail-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #1d1e24; }
     table.detail-table th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; border-bottom: 1px solid var(--border); }
     table.detail-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
+    .empty-state { text-align: center; color: var(--text-muted); padding: 28px 12px; }
 
     .badge {
       display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
@@ -153,7 +161,7 @@
     .form-group { display: flex; flex-direction: column; gap: 5px; }
     .form-group label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
     .form-group input, .form-group select { background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); padding: 8px 10px; border-radius: 6px; font-size: 13px; outline: none; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
     .dropzone { border: 1.5px dashed var(--border); border-radius: 10px; padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 14px; cursor: pointer; }
     .dropzone:hover { border-color: var(--yellow); color: var(--text-main); }
 
@@ -191,6 +199,7 @@
       <button class="btn btn-reset" id="resetStageBtn" onclick="clearStageFilter()">✕ Estatus: <span id="activeStageName"></span></button>
       <button class="btn btn-reset" id="resetStateBtn" onclick="clearStateFilter()">✕ Estado: <span id="activeStateName"></span></button>
       <button class="btn btn-reset" id="resetAgentBtn" onclick="clearAgentFilter()">✕ Asesor: <span id="activeAgentName"></span></button>
+      <button class="btn btn-danger" onclick="clearAllData()">🗑 Limpiar datos</button>
       <button class="btn btn-secondary" onclick="openUploadModal()">📂 Cargar Excel / OneDrive</button>
       <button class="btn btn-primary" onclick="openNewRecordModal()">+ Nuevo Registro</button>
     </div>
@@ -391,32 +400,51 @@
   <script>
     const AREAS = ["Agero", "Urgently", "inbound", "Other"];
     const TOW_COLORS = { Agero: "#e6c86e", Urgently: "#00a8e8", inbound: "#c27893", Other: "#e05a47" };
+    const STORAGE_KEY = "tow_dashboard_records_v1";
     const PAGE_SIZE = 15;
 
-    let rawData = [
-      { DATE: "2026-12-01", ORIGIN: "Colorado", STAGE: "Completado", STATUS: "3", "ASSIGNMENT ID": "39345092", CASE: "8629903", AGENT: "Sebastián Paredes", TOW: "Other" },
-      { DATE: "2026-12-01", ORIGIN: "Oklahoma", STAGE: "Pendiente", STATUS: "4", "ASSIGNMENT ID": "36687537", CASE: "IB", AGENT: "Santiago Morales", TOW: "inbound" },
-      { DATE: "2026-12-02", ORIGIN: "Texas", STAGE: "Completado", STATUS: "2", "ASSIGNMENT ID": "40587988", CASE: "N/A", AGENT: "Mateo Herrera", TOW: "Other" },
-      { DATE: "2026-12-04", ORIGIN: "Colorado", STAGE: "Completado", STATUS: "7", "ASSIGNMENT ID": "60992979", CASE: "C7022674", AGENT: "Daniel Mendoza", TOW: "Agero" },
-      { DATE: "2026-12-05", ORIGIN: "North Carolina", STAGE: "Completado", STATUS: "5", "ASSIGNMENT ID": "76238574", CASE: "C1790481", AGENT: "Mateo Herrera", TOW: "Agero" },
-      { DATE: "2026-12-07", ORIGIN: "Oregon", STAGE: "Completado", STATUS: "1", "ASSIGNMENT ID": "52235350", CASE: "8787277", AGENT: "Daniel Mendoza", TOW: "Urgently" },
-      { DATE: "2026-12-08", ORIGIN: "Florida", STAGE: "Completado", STATUS: "2", "ASSIGNMENT ID": "23756669", CASE: "C8078673", AGENT: "Camila Rojas", TOW: "Agero" },
-      { DATE: "2026-12-09", ORIGIN: "South Dakota", STAGE: "Pendiente", STATUS: "7", "ASSIGNMENT ID": "84752529", CASE: "8817870", AGENT: "Andrés Navarro", TOW: "Urgently" },
-      { DATE: "2026-12-11", ORIGIN: "Louisiana", STAGE: "Pendiente", STATUS: "6", "ASSIGNMENT ID": "30868105", CASE: "8900581", AGENT: "Andrés Navarro", TOW: "Urgently" },
-      { DATE: "2026-12-15", ORIGIN: "Pennsylvania", STAGE: "Completado", STATUS: "5", "ASSIGNMENT ID": "47338124", CASE: "C3678638", AGENT: "Mariana Ortega", TOW: "Agero" },
-      { DATE: "2026-12-20", ORIGIN: "Kentucky", STAGE: "Completado", STATUS: "4", "ASSIGNMENT ID": "15831819", CASE: "IB", AGENT: "Isabella Vargas", TOW: "inbound" },
-      { DATE: "2026-12-21", ORIGIN: "Delaware", STAGE: "Completado", STATUS: "1", "ASSIGNMENT ID": "13356886", CASE: "N/A", AGENT: "Santiago Morales", TOW: "Other" },
-      { DATE: "2026-12-25", ORIGIN: "Hawaii", STAGE: "Pendiente", STATUS: "3", "ASSIGNMENT ID": "82394227", CASE: "C6438436", AGENT: "Daniel Mendoza", TOW: "Agero" },
-      { DATE: "2026-12-27", ORIGIN: "California", STAGE: "Completado", STATUS: "6", "ASSIGNMENT ID": "81498611", CASE: "8234628", AGENT: "Daniel Mendoza", TOW: "Urgently" },
-      { DATE: "2026-12-28", ORIGIN: "Iowa", STAGE: "Pendiente", STATUS: "3", "ASSIGNMENT ID": "23556182", CASE: "IB", AGENT: "Sofía Delgado", TOW: "inbound" },
-      { DATE: "2026-12-31", ORIGIN: "Washington", STAGE: "Pendiente", STATUS: "1", "ASSIGNMENT ID": "45351479", CASE: "8632342", AGENT: "Mateo Herrera", TOW: "Urgently" }
-    ];
-
+    let rawData = loadSavedData();
     let selectedState = null;
     let selectedAgent = null;
     let selectedStage = null;
     let currentPage = 1;
     let stageChart, dateChart, horizChart, vertChart;
+
+    function loadSavedData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return [];
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed.map((r, i) => normalizeRow(r, i)) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        const cleanRows = rawData.map(({ _idx, ...rest }) => rest);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanRows));
+      } catch (e) {
+        console.warn("No se pudo guardar en localStorage:", e);
+      }
+    }
+
+    function clearAllData() {
+      if (!confirm("¿Borrar todos los registros cargados y dejar el dashboard vacío?")) return;
+      rawData = [];
+      selectedState = null;
+      selectedAgent = null;
+      selectedStage = null;
+      currentPage = 1;
+      document.getElementById("resetStageBtn").style.display = "none";
+      document.getElementById("resetStateBtn").style.display = "none";
+      document.getElementById("resetAgentBtn").style.display = "none";
+      document.getElementById("startDate").value = "";
+      document.getElementById("endDate").value = "";
+      localStorage.removeItem(STORAGE_KEY);
+      updateDashboard();
+    }
 
     function normalizeTow(val) {
       const t = String(val || "").trim().toLowerCase();
@@ -572,13 +600,19 @@
 
       const done = data.filter(r => r.STAGE.toLowerCase() === "completado").length;
       const pend = data.length - done;
+      const hasData = data.length > 0;
 
       if (stageChart) stageChart.destroy();
       stageChart = new Chart(document.getElementById("stageChart"), {
         type: "doughnut",
         data: {
           labels: ["Completado", "Pendiente"],
-          datasets: [{ data: [done, pend], backgroundColor: ["#e6c86e", "#00a8e8"], borderColor: "#141416", borderWidth: 3 }]
+          datasets: [{
+            data: hasData ? [done, pend] : [0, 0],
+            backgroundColor: ["#e6c86e", "#00a8e8"],
+            borderColor: "#141416",
+            borderWidth: 3
+          }]
         },
         options: { responsive: true, maintainAspectRatio: false, cutout: "68%", plugins: { legend: { display: false } } }
       });
@@ -639,6 +673,11 @@
       const list = Object.values(map).filter(a => a.agent.toLowerCase().includes(q)).sort((a, b) => b.total - a.total);
       const grid = document.getElementById("agentsGrid");
 
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">No hay registros de asesores. Carga un Excel o crea un registro nuevo.</div>`;
+        return;
+      }
+
       grid.innerHTML = list.map(a => {
         const pct = a.total ? (a.done / a.total) * 100 : 0;
         const deg = (pct / 100) * 360;
@@ -692,6 +731,11 @@
       document.getElementById("pageInfo").textContent = `Página ${currentPage} de ${totalPages}`;
       document.getElementById("prevPageBtn").disabled = currentPage <= 1;
       document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
+
+      if (!slice.length) {
+        document.getElementById("detailTableBody").innerHTML = `<tr><td colspan="7" class="empty-state">Sin registros para mostrar.</td></tr>`;
+        return;
+      }
 
       document.getElementById("detailTableBody").innerHTML = slice.map(r => {
         const isDone = r.STAGE.toLowerCase() === "completado";
@@ -763,6 +807,7 @@
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
       if (!rows.length) return alert("El archivo no contiene registros.");
       rawData = rows.map((r, i) => normalizeRow(r, i));
+      saveToStorage();
       currentPage = 1;
       autoSetDateBounds();
       updateDashboard();
@@ -831,6 +876,7 @@
     function deleteRecord(idx) {
       if (!confirm("¿Eliminar este registro?")) return;
       rawData.splice(idx, 1);
+      saveToStorage();
       updateDashboard();
     }
     function closeModals() { document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("open")); }
@@ -849,6 +895,7 @@
         TOW: normalizeTow(document.getElementById("fTow").value)
       };
       if (idx >= 0) rawData[idx] = item; else rawData.push(item);
+      saveToStorage();
       closeModals();
       updateDashboard();
     }
