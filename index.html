@@ -319,7 +319,7 @@
         <div class="card-hint" id="detailSubtitle">Mostrando 0 de 0 registros filtrados</div>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <input type="text" id="detailSearch" class="search-input" placeholder="Buscar ASSIG ID, CASE ID, AGENT, STATE NAME..." oninput="currentPage = 1; renderDetailTable(getFilteredData())" />
+        <input type="text" id="detailSearch" class="search-input" placeholder="Buscar ASSIG ID, CASE ID, AGENT, STATUS..." oninput="currentPage = 1; renderDetailTable(getFilteredData())" />
         <div class="pagination">
           <button class="page-btn" id="prevPageBtn" onclick="changePage(-1)">‹</button>
           <span id="pageInfo">Página 1 de 1</span>
@@ -336,7 +336,7 @@
             <th>AGENT</th>
             <th>TOW</th>
             <th>STAGE</th>
-            <th>STATE NAME / CASE ID</th>
+            <th>STATUS</th>
             <th>Acciones</th>
           </tr>
         </thead>
@@ -446,6 +446,14 @@
 
     function getCaseId(r) {
       return String((r && (r["CASE ID"] ?? r.CASE)) || "").trim();
+    }
+
+    function escapeText(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function loadSavedData() {
@@ -739,7 +747,7 @@
                 <span>${pct.toFixed(1)}%</span>
               </div>
               <div style="min-width:0;flex:1;">
-                <div class="agent-name" title="${a.agent}">${a.agent}</div>
+                <div class="agent-name" title="${escapeText(a.agent)}">${escapeText(a.agent)}</div>
                 <div class="agent-metrics">
                   <div><span class="lbl">Comp.</span><span class="val color-yellow">${a.done}</span></div>
                   <div><span class="lbl">Pend.</span><span class="val color-blue">${a.pend}</span></div>
@@ -784,17 +792,17 @@
 
       document.getElementById("detailTableBody").innerHTML = slice.map(r => {
         const isDone = r.STAGE.toLowerCase() === "completado";
-        const assigVal = (getAssigId(r) || "-").replace(/</g, "<");
-        const stateVal = getStateName(r) || "-";
-        const caseVal = getCaseId(r) || "N/A";
+        const assigVal = escapeText(getAssigId(r) || "-");
+        const statusVal = escapeText(String(r.STATUS || "").trim() || "-");
+        const metaTitle = escapeText([getStateName(r), getCaseId(r) ? `CASE ID: ${getCaseId(r)}` : ""].filter(Boolean).join(" • "));
         return `
           <tr>
             <td style="font-weight:600;">${assigVal}</td>
-            <td>${r.DATE || "-"}</td>
-            <td style="font-weight:600;">${r.AGENT || "-"}</td>
+            <td>${escapeText(r.DATE || "-")}</td>
+            <td style="font-weight:600;">${escapeText(r.AGENT || "-")}</td>
             <td><span class="badge badge-area">${normalizeTow(r.TOW)}</span></td>
-            <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">${r.STAGE}</span></td>
-            <td style="color:var(--text-muted);">${stateVal} • ${caseVal}</td>
+            <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">${escapeText(r.STAGE)}</span></td>
+            <td style="color:var(--text-main);" title="${metaTitle}">${statusVal}</td>
             <td>
               <button class="icon-btn" title="Editar" onclick="editRecord(${r._idx})">✎</button>
               <button class="icon-btn" title="Eliminar" onclick="deleteRecord(${r._idx})">🗑</button>
@@ -1002,46 +1010,10 @@
 
     function escapeHtml(str) {
       return String(str ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
-    }
-
-    function syncDetailIdsFromRaw() {
-      try {
-        if (!Array.isArray(window.rawData)) return;
-        const rows = document.querySelectorAll("#detailTableBody tr");
-        if (!rows.length) return;
-
-        const baseList = typeof window.getFilteredData === "function" ? window.getFilteredData() : window.rawData;
-        const q = (document.getElementById("detailSearch")?.value || "").trim().toLowerCase();
-        const filtered = q
-          ? baseList.filter(r =>
-              getAssignmentValue(r).toLowerCase().includes(q) ||
-              String(r["CASE ID"] ?? r.CASE ?? "").toLowerCase().includes(q) ||
-              String(r.AGENT || "").toLowerCase().includes(q) ||
-              String(r["STATE NAME"] ?? r.ORIGIN ?? "").toLowerCase().includes(q) ||
-              String(r.TOW || "").toLowerCase().includes(q) ||
-              String(r.STAGE || "").toLowerCase().includes(q)
-            )
-          : baseList;
-
-        const pageSize = typeof PAGE_SIZE === "number" ? PAGE_SIZE : 15;
-        const page = typeof currentPage === "number" ? currentPage : 1;
-        const slice = filtered.slice((page - 1) * pageSize, page * pageSize);
-
-        rows.forEach((tr, idx) => {
-          const rec = slice[idx];
-          if (!rec) return;
-          const code = getAssignmentValue(rec);
-          if (code && tr.cells && tr.cells[0]) {
-            tr.cells[0].textContent = code;
-          }
-        });
-      } catch (err) {
-        console.warn("Sincronización de ASSIG ID omitida:", err);
-      }
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function renderStatusPanel(statusLabel) {
@@ -1092,10 +1064,7 @@
       } else {
         renderStatusPanel(currentStatusFilter);
       }
-      setTimeout(() => {
-        makeRowsClickable();
-        syncDetailIdsFromRaw();
-      }, 50);
+      setTimeout(makeRowsClickable, 50);
     });
 
     copyBtn?.addEventListener("click", () => {
@@ -1111,19 +1080,9 @@
       select.dispatchEvent(new Event("change", { bubbles: true }));
     });
 
-    const observer = new MutationObserver(() => {
-      makeRowsClickable();
-      syncDetailIdsFromRaw();
-    });
+    const observer = new MutationObserver(makeRowsClickable);
     observer.observe(tbody, { childList: true, subtree: true });
-
-    const detailBody = document.getElementById("detailTableBody");
-    if (detailBody) {
-      observer.observe(detailBody, { childList: true, subtree: true });
-    }
-
     makeRowsClickable();
-    syncDetailIdsFromRaw();
   })();
   </script>
 </body>
