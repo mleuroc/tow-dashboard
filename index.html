@@ -345,11 +345,11 @@
     </div>
   </section>
 
-  <!-- RESUMEN AISLADO E INTERACTIVO POR STATUS -->
+  <!-- RESUMEN AISLADO POR STATUS -->
   <section class="card" id="statusSectionCard">
     <div class="card-header">
       <span class="card-title">Resumen por STATUS (dinámico)</span>
-      <span class="card-hint" id="statusSummaryHint">Haz clic en un STATUS para filtrar y ver sus ASSIGNMENT</span>
+      <span class="card-hint" id="statusSummaryHint">Selecciona un valor arriba para filtrar la tabla</span>
     </div>
     <div class="table-wrap">
       <table class="detail-table">
@@ -362,16 +362,6 @@
         </thead>
         <tbody id="statusSummaryBody"></tbody>
       </table>
-    </div>
-    <div id="statusAssignmentsBox" style="display:none; margin-top:14px; padding:12px; border:1px solid var(--border); border-radius:10px; background:#101218;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
-        <strong id="statusAssignmentsTitle">ASSIGNMENT</strong>
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn btn-secondary" id="copyStatusAssignmentsBtn">Copiar IDs</button>
-          <button type="button" class="btn btn-secondary" id="clearStatusDrillBtn">Mostrar todos</button>
-        </div>
-      </div>
-      <div id="statusAssignmentsList" style="display:flex; flex-wrap:wrap; gap:6px; font-size:12px;"></div>
     </div>
   </section>
 
@@ -506,10 +496,10 @@
       const clean = {};
       Object.keys(row).forEach(k => clean[k.trim().toUpperCase()] = row[k]);
       const assignment = String(
-        clean["ASSIGNMENT"] ||
-        clean["ASSIGNMENT ID"] ||
-        clean["ASSIGNMENT_ID"] ||
-        clean["SEGMENT ID"] ||
+        clean["ASSIGNMENT"] ??
+        clean["ASSIGNMENT ID"] ??
+        clean["ASSIGNMENT_ID"] ??
+        clean["SEGMENT ID"] ??
         ""
       ).trim();
 
@@ -952,160 +942,168 @@
     autoSetDateBounds();
     updateDashboard();
     initMap();
+  </script>
 
-    // Segmentación aislada e interactiva por STATUS
-    (function initStatusSegmentation() {
-      const select = document.getElementById("statusFilter");
-      const tbody = document.getElementById("statusSummaryBody");
-      const hint = document.getElementById("statusSummaryHint");
-      const drillBox = document.getElementById("statusAssignmentsBox");
-      const drillTitle = document.getElementById("statusAssignmentsTitle");
-      const drillList = document.getElementById("statusAssignmentsList");
-      const copyDrillBtn = document.getElementById("copyStatusAssignmentsBtn");
-      const clearDrillBtn = document.getElementById("clearStatusDrillBtn");
-      if (!select || !tbody) return;
+  <!-- Panel interactivo de ASSIGNMENT por STATUS (aislado, sin tocar el cargador) -->
+  <div id="statusAssignmentsPanel" style="display:none; margin: 0 0 16px 0; padding: 14px 18px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+      <strong id="statusAssignmentsTitle">ASSIGNMENT</strong>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn btn-secondary" id="copyAssignmentsBtn">Copiar ASSIGNMENT</button>
+        <button type="button" class="btn btn-secondary" id="clearStatusPanelBtn">Limpiar filtro STATUS</button>
+      </div>
+    </div>
+    <div id="statusAssignmentsChips" style="display:flex; flex-wrap:wrap; gap:6px; font-size:12px;"></div>
+  </div>
 
-      let activeStatus = "ALL";
-      let lastCodes = [];
-      const originalGetFiltered = typeof getFilteredData === "function" ? getFilteredData : null;
-      const originalUpdate = typeof updateDashboard === "function" ? updateDashboard : null;
+  <script>
+  (function safeStatusAssignmentAddon() {
+    const select = document.getElementById("statusFilter");
+    const tbody = document.getElementById("statusSummaryBody");
+    const statusCard = document.getElementById("statusSectionCard");
+    const panel = document.getElementById("statusAssignmentsPanel");
+    const titleEl = document.getElementById("statusAssignmentsTitle");
+    const chipsEl = document.getElementById("statusAssignmentsChips");
+    const copyBtn = document.getElementById("copyAssignmentsBtn");
+    const clearBtn = document.getElementById("clearStatusPanelBtn");
 
-      function renderAssignmentsForStatus(statusLabel) {
-        if (!drillBox || !drillList || !drillTitle) return;
-        const source = originalGetFiltered ? originalGetFiltered({ ignoreStatus: true }) : rawData;
-        const matches = source.filter(r => (String(r.STATUS || "").trim() || "Sin STATUS") === statusLabel);
-        lastCodes = matches.map(r => r.ASSIGNMENT || r["ASSIGNMENT ID"]).filter(Boolean);
+    if (!select || !tbody || !panel) return;
+    if (statusCard && statusCard.parentNode) {
+      statusCard.parentNode.insertBefore(panel, statusCard.nextSibling);
+    }
 
-        drillTitle.textContent = `ASSIGNMENT en "${statusLabel}" (${matches.length})`;
-        drillList.innerHTML = matches.length
-          ? matches.map(r => {
-              const code = String(r.ASSIGNMENT || r["ASSIGNMENT ID"] || "-");
-              const meta = [r.AGENT, r.STAGE, r.CASE].filter(Boolean).join(" • ");
-              return `<span class="badge badge-area" title="${meta.replace(/"/g, """)}">${code.replace(/</g, "<")}</span>`;
-            }).join("")
-          : `<span class="card-hint">Sin ASSIGNMENT en este estado.</span>`;
-        drillBox.style.display = "block";
-      }
+    let currentStatusFilter = "ALL";
+    let currentCodes = [];
 
-      function syncOptions() {
-        try {
-          const counts = new Map();
-          const source = originalGetFiltered ? originalGetFiltered({ ignoreStatus: true }) : (Array.isArray(rawData) ? rawData : []);
-          source.forEach((r) => {
-            const val = String((r && r.STATUS) || "").trim() || "Sin STATUS";
-            counts.set(val, (counts.get(val) || 0) + 1);
-          });
+    function getAssignmentValue(row) {
+      if (!row || typeof row !== "object") return "";
+      const val = row["ASSIGNMENT"] ?? row["ASSIGNMENT ID"] ?? row["ASSIGNMENT_ID"] ?? row["SEGMENT ID"] ?? "";
+      return String(val).trim();
+    }
 
-          const allCounts = new Map();
-          (Array.isArray(rawData) ? rawData : []).forEach((r) => {
-            const val = String((r && r.STATUS) || "").trim() || "Sin STATUS";
-            allCounts.set(val, (allCounts.get(val) || 0) + 1);
-          });
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
 
-          const current = select.value;
-          select.innerHTML = `<option value="ALL">TODOS</option>`;
-          Array.from(allCounts.keys())
-            .sort((a, b) => a.localeCompare(b, "es"))
-            .forEach((val) => {
-              const opt = document.createElement("option");
-              opt.value = val;
-              opt.textContent = val;
-              select.appendChild(opt);
-            });
+    function syncDetailIdsFromRaw() {
+      try {
+        if (!Array.isArray(rawData)) return;
+        const rows = document.querySelectorAll("#detailTableBody tr");
+        if (!rows.length) return;
 
-          if (current && Array.from(select.options).some((o) => o.value === current)) {
-            select.value = current;
-          } else {
-            select.value = "ALL";
-            activeStatus = "ALL";
+        const baseList = typeof getFilteredData === "function" ? getFilteredData() : rawData;
+        const q = (document.getElementById("detailSearch")?.value || "").trim().toLowerCase();
+        const filtered = q
+          ? baseList.filter(r =>
+              getAssignmentValue(r).toLowerCase().includes(q) ||
+              String(r.CASE || "").toLowerCase().includes(q) ||
+              String(r.AGENT || "").toLowerCase().includes(q) ||
+              String(r.ORIGIN || "").toLowerCase().includes(q) ||
+              String(r.TOW || "").toLowerCase().includes(q) ||
+              String(r.STAGE || "").toLowerCase().includes(q)
+            )
+          : baseList;
+
+        const pageSize = typeof PAGE_SIZE === "number" ? PAGE_SIZE : 15;
+        const page = typeof currentPage === "number" ? currentPage : 1;
+        const slice = filtered.slice((page - 1) * pageSize, page * pageSize);
+
+        rows.forEach((tr, idx) => {
+          const rec = slice[idx];
+          if (!rec) return;
+          const code = getAssignmentValue(rec);
+          if (code && tr.cells && tr.cells[0]) {
+            tr.cells[0].textContent = code;
           }
-
-          const total = source.length;
-          const rows = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
-          tbody.innerHTML = rows.length
-            ? rows.map(([k, n]) => {
-                const pct = total ? ((n / total) * 100).toFixed(1) : "0.0";
-                const isActive = activeStatus === k;
-                return `<tr data-status="${k.replace(/"/g, """)}" style="cursor:pointer;${isActive ? "background:rgba(230,200,110,0.12);" : ""}"><td>${k.replace(/</g, "<")}</td><td>${n}</td><td>${pct}%</td></tr>`;
-              }).join("")
-            : `<tr><td colspan="3" class="empty-state">Sin datos de STATUS</td></tr>`;
-
-          if (hint) {
-            hint.textContent = activeStatus === "ALL"
-              ? "Haz clic en un STATUS para filtrar y ver sus ASSIGNMENT"
-              : `Filtrado por: ${activeStatus}`;
-          }
-        } catch (err) {
-          console.warn("Segmentación STATUS omitida para no bloquear el dashboard:", err);
-        }
-      }
-
-      if (originalGetFiltered) {
-        window.getFilteredData = function (opts = {}) {
-          const base = originalGetFiltered(opts);
-          if (opts.ignoreStatus || activeStatus === "ALL") return base;
-          return base.filter((r) => (String(r.STATUS || "").trim() || "Sin STATUS") === activeStatus);
-        };
-      }
-
-      if (originalUpdate) {
-        let guard = false;
-        window.updateDashboard = function () {
-          if (guard) return originalUpdate();
-          guard = true;
-          try {
-            syncOptions();
-            return originalUpdate();
-          } finally {
-            guard = false;
-          }
-        };
-      }
-
-      tbody.addEventListener("click", (e) => {
-        const tr = e.target.closest("tr[data-status]");
-        if (!tr) return;
-        const statusVal = tr.getAttribute("data-status");
-        activeStatus = statusVal;
-        select.value = statusVal;
-        if (typeof currentPage !== "undefined") currentPage = 1;
-        if (originalUpdate) originalUpdate();
-        syncOptions();
-        renderAssignmentsForStatus(statusVal);
-      });
-
-      if (copyDrillBtn) {
-        copyDrillBtn.addEventListener("click", () => {
-          if (!lastCodes.length || !navigator.clipboard) return;
-          navigator.clipboard.writeText(lastCodes.join(", "));
         });
+      } catch (err) {
+        console.warn("Sincronización de IDs omitida:", err);
       }
+    }
 
-      if (clearDrillBtn) {
-        clearDrillBtn.addEventListener("click", () => {
-          activeStatus = "ALL";
-          select.value = "ALL";
-          if (drillBox) drillBox.style.display = "none";
-          if (typeof currentPage !== "undefined") currentPage = 1;
-          if (originalUpdate) originalUpdate();
-          syncOptions();
-        });
-      }
+    function renderStatusPanel(statusLabel) {
+      const rows = Array.isArray(rawData) ? rawData : [];
+      const matches = rows.filter(r => (String(r?.STATUS || "").trim() || "Sin STATUS") === statusLabel);
+      currentCodes = matches.map(getAssignmentValue).filter(Boolean);
 
-      select.addEventListener("change", () => {
-        activeStatus = select.value || "ALL";
-        if (typeof currentPage !== "undefined") currentPage = 1;
-        if (originalUpdate) originalUpdate();
-        syncOptions();
-        if (activeStatus !== "ALL") {
-          renderAssignmentsForStatus(activeStatus);
-        } else if (drillBox) {
-          drillBox.style.display = "none";
-        }
+      titleEl.textContent = `STATUS: ${statusLabel} (${matches.length} registros • ${currentCodes.length} ASSIGNMENT)`;
+      chipsEl.innerHTML = matches.length
+        ? matches.map(r => {
+            const code = getAssignmentValue(r) || "(sin ASSIGNMENT)";
+            const meta = [r.AGENT, r.STAGE, r.CASE].filter(Boolean).join(" • ");
+            return `<span class="badge badge-area" title="${escapeHtml(meta)}">${escapeHtml(code)}</span>`;
+          }).join("")
+        : `<span class="card-hint">No hay registros en este STATUS.</span>`;
+      panel.style.display = "block";
+    }
+
+    function makeRowsClickable() {
+      tbody.querySelectorAll("tr").forEach((tr) => {
+        const firstCell = tr.cells && tr.cells[0];
+        if (!firstCell) return;
+        const label = firstCell.textContent.trim();
+        if (!label || label === "Sin datos de STATUS") return;
+        tr.dataset.statusLabel = label;
+        tr.style.cursor = "pointer";
+        tr.style.background = currentStatusFilter === label ? "rgba(230,200,110,0.12)" : "";
       });
+    }
 
-      syncOptions();
-    })();
+    tbody.addEventListener("click", (e) => {
+      const tr = e.target.closest("tr[data-status-label]");
+      if (!tr) return;
+      const statusLabel = tr.dataset.statusLabel;
+      currentStatusFilter = statusLabel;
+      select.value = statusLabel;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      renderStatusPanel(statusLabel);
+      makeRowsClickable();
+    });
+
+    select.addEventListener("change", () => {
+      currentStatusFilter = select.value || "ALL";
+      if (currentStatusFilter === "ALL") {
+        panel.style.display = "none";
+      } else {
+        renderStatusPanel(currentStatusFilter);
+      }
+      setTimeout(() => {
+        makeRowsClickable();
+        syncDetailIdsFromRaw();
+      }, 50);
+    });
+
+    copyBtn?.addEventListener("click", () => {
+      if (currentCodes.length && navigator.clipboard) {
+        navigator.clipboard.writeText(currentCodes.join(", "));
+      }
+    });
+
+    clearBtn?.addEventListener("click", () => {
+      currentStatusFilter = "ALL";
+      select.value = "ALL";
+      panel.style.display = "none";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    const observer = new MutationObserver(() => {
+      makeRowsClickable();
+      syncDetailIdsFromRaw();
+    });
+    observer.observe(tbody, { childList: true, subtree: true });
+
+    const detailBody = document.getElementById("detailTableBody");
+    if (detailBody) {
+      observer.observe(detailBody, { childList: true, subtree: true });
+    }
+
+    makeRowsClickable();
+    syncDetailIdsFromRaw();
+  })();
   </script>
 </body>
 </html>
