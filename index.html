@@ -202,9 +202,9 @@
           <option value="ALL">TODOS</option>
         </select>
       </div>
-      <button class="btn btn-reset" id="resetStageBtn" onclick="clearStageFilter()">✕ Estatus: <span id="activeStageName"></span></button>
-      <button class="btn btn-reset" id="resetStateBtn" onclick="clearStateFilter()">✕ Estado: <span id="activeStateName"></span></button>
-      <button class="btn btn-reset" id="resetAgentBtn" onclick="clearAgentFilter()">✕ Asesor: <span id="activeAgentName"></span></button>
+      <button class="btn btn-reset" id="resetStageBtn" onclick="clearStageFilter()">✕ STAGE: <span id="activeStageName"></span></button>
+      <button class="btn btn-reset" id="resetStateBtn" onclick="clearStateFilter()">✕ STATE NAME: <span id="activeStateName"></span></button>
+      <button class="btn btn-reset" id="resetAgentBtn" onclick="clearAgentFilter()">✕ AGENT: <span id="activeAgentName"></span></button>
       <button class="btn btn-danger" onclick="clearAllData()">🗑 Limpiar datos</button>
       <button class="btn btn-secondary" onclick="openUploadModal()">📂 Cargar Excel / OneDrive</button>
       <button class="btn btn-primary" onclick="openNewRecordModal()">+ Nuevo Registro</button>
@@ -232,7 +232,7 @@
     </div>
 
     <div class="kpi-card">
-      <div class="kpi-top"><span>Asesor Líder</span><span class="color-yellow">♛</span></div>
+      <div class="kpi-top"><span>AGENT Líder</span><span class="color-yellow">♛</span></div>
       <div class="kpi-value small-text" id="kpiLeader">-</div>
       <div class="kpi-sub color-yellow" id="kpiLeaderCount">0 casos</div>
     </div>
@@ -265,7 +265,7 @@
   <!-- MIDDLE CHARTS -->
   <section class="row-mid">
     <div class="card">
-      <div class="card-header"><span class="card-title">Registros por Estatus (STAGE)</span></div>
+      <div class="card-header"><span class="card-title">Registros por STAGE</span></div>
       <div class="chart-wrapper">
         <canvas id="stageChart"></canvas>
         <div class="donut-center"><div class="num" id="donutTotal">0</div><div class="lbl">TOTAL</div></div>
@@ -277,12 +277,12 @@
     </div>
 
     <div class="card">
-      <div class="card-header"><span class="card-title">Tendencia de Registros por Fecha (DATE)</span></div>
+      <div class="card-header"><span class="card-title">Tendencia por DATE</span></div>
       <div class="chart-wrapper"><canvas id="dateChart"></canvas></div>
     </div>
 
     <div class="card">
-      <div class="card-header"><span class="card-title">Distribución por Estado (ORIGIN)</span><span class="card-hint">Clic para filtrar</span></div>
+      <div class="card-header"><span class="card-title">Distribución por STATE NAME</span><span class="card-hint">Clic para filtrar</span></div>
       <div id="map-container"><svg id="us-map" viewBox="0 0 975 610"></svg></div>
     </div>
   </section>
@@ -290,23 +290,23 @@
   <!-- BOTTOM CHARTS -->
   <section class="row-bot">
     <div class="card">
-      <div class="card-header"><span class="card-title">Volumen por Tipo de Servicio (TOW AREA)</span></div>
+      <div class="card-header"><span class="card-title">Volumen por TOW</span></div>
       <div class="chart-wrapper" style="min-height: 190px;"><canvas id="horizChart"></canvas></div>
     </div>
     <div class="card">
-      <div class="card-header"><span class="card-title">Cantidad de Registros por TOW AREA</span></div>
+      <div class="card-header"><span class="card-title">Cantidad de Registros por TOW</span></div>
       <div class="chart-wrapper" style="min-height: 190px;"><canvas id="vertChart"></canvas></div>
     </div>
   </section>
 
-  <!-- GRÁFICOS PERSONALIZADOS POR ASESOR -->
+  <!-- GRÁFICOS PERSONALIZADOS POR AGENT -->
   <section class="card">
     <div class="card-header">
       <div>
-        <span class="card-title">Rendimiento y Segmentación por Asesor</span>
+        <span class="card-title">Rendimiento y Segmentación por AGENT</span>
         <span class="card-hint" style="margin-left: 8px;">Clic en una tarjeta para filtrar</span>
       </div>
-      <input type="text" id="agentSearch" class="search-input" placeholder="Buscar asesor..." oninput="renderAgentCards(getFilteredData({ ignoreAgent: true }))" />
+      <input type="text" id="agentSearch" class="search-input" placeholder="Buscar AGENT..." oninput="renderAgentCards(getFilteredData({ ignoreAgent: true }))" />
     </div>
     <div class="agents-grid" id="agentsGrid"></div>
   </section>
@@ -319,7 +319,7 @@
         <div class="card-hint" id="detailSubtitle">Mostrando 0 de 0 registros filtrados</div>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <input type="text" id="detailSearch" class="search-input" placeholder="Buscar ASSIGNMENT, caso, asesor, estado..." oninput="currentPage = 1; renderDetailTable(getFilteredData())" />
+        <input type="text" id="detailSearch" class="search-input" placeholder="Buscar ASSIG ID, CASE ID, AGENT, STATE NAME..." oninput="currentPage = 1; renderDetailTable(getFilteredData())" />
         <div class="pagination">
           <button class="page-btn" id="prevPageBtn" onclick="changePage(-1)">‹</button>
           <span id="pageInfo">Página 1 de 1</span>
@@ -331,12 +331,12 @@
       <table class="detail-table">
         <thead>
           <tr>
-            <th>ID (ASSIGNMENT)</th>
-            <th>Fecha</th>
-            <th>Asesor</th>
-            <th>Área (TOW)</th>
-            <th>Estado (STAGE)</th>
-            <th>Origen / Caso</th>
+            <th>ASSIG ID</th>
+            <th>DATE</th>
+            <th>AGENT</th>
+            <th>TOW</th>
+            <th>STAGE</th>
+            <th>STATE NAME / CASE ID</th>
             <th>Acciones</th>
           </tr>
         </thead>
@@ -373,7 +373,7 @@
       <h2>Cargar archivo Excel de seguimiento</h2>
       <div class="dropzone" onclick="document.getElementById('fileInput').click()">
         Haz clic aquí para seleccionar tu archivo <strong>.xlsx, .xls o .csv</strong><br>
-        <span style="font-size:11px;">Columnas: DATE, ORIGIN, STAGE, STATUS, ASSIGNMENT, CASE, AGENT, TOW</span>
+        <span style="font-size:11px;">Columnas: DATE, STATE NAME, STAGE, STATUS, ASSIG ID, CASE ID, AGENT, TOW</span>
       </div>
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleFileUpload(event)" />
       <div class="form-group" style="margin-bottom: 14px;">
@@ -396,14 +396,14 @@
         <input type="hidden" id="editIndex" value="-1" />
         <div class="form-grid">
           <div class="form-group"><label>DATE</label><input type="date" id="fDate" required /></div>
-          <div class="form-group"><label>ORIGIN</label><input type="text" id="fOrigin" required /></div>
+          <div class="form-group"><label>STATE NAME</label><input type="text" id="fStateName" required /></div>
           <div class="form-group">
             <label>STAGE</label>
             <select id="fStage"><option value="Completado">Completado</option><option value="Pendiente">Pendiente</option></select>
           </div>
           <div class="form-group"><label>STATUS</label><input type="text" id="fStatus" /></div>
-          <div class="form-group"><label>ASSIGNMENT</label><input type="text" id="fAssign" /></div>
-          <div class="form-group"><label>CASE</label><input type="text" id="fCase" /></div>
+          <div class="form-group"><label>ASSIG ID</label><input type="text" id="fAssigId" /></div>
+          <div class="form-group"><label>CASE ID</label><input type="text" id="fCaseId" /></div>
           <div class="form-group"><label>AGENT</label><input type="text" id="fAgent" required /></div>
           <div class="form-group">
             <label>TOW</label>
@@ -435,6 +435,18 @@
     let selectedStage = null;
     let currentPage = 1;
     let stageChart, dateChart, horizChart, vertChart;
+
+    function getStateName(r) {
+      return String((r && (r["STATE NAME"] ?? r.ORIGIN)) || "").trim();
+    }
+
+    function getAssigId(r) {
+      return String((r && (r["ASSIG ID"] ?? r.ASSIGNMENT ?? r["ASSIGNMENT ID"] ?? r["ASSIGNMENT_ID"] ?? r["SEGMENT ID"])) || "").trim();
+    }
+
+    function getCaseId(r) {
+      return String((r && (r["CASE ID"] ?? r.CASE)) || "").trim();
+    }
 
     function loadSavedData() {
       try {
@@ -495,23 +507,23 @@
     function normalizeRow(row, idx = 0) {
       const clean = {};
       Object.keys(row).forEach(k => clean[k.trim().toUpperCase()] = row[k]);
-      const assignment = String(
-        clean["ASSIGNMENT"] ??
-        clean["ASSIGNMENT ID"] ??
-        clean["ASSIGNMENT_ID"] ??
-        clean["SEGMENT ID"] ??
-        ""
-      ).trim();
+
+      const stateName = String(clean["STATE NAME"] ?? clean["ORIGIN"] ?? clean["STATE"] ?? "").trim();
+      const assigId = String(clean["ASSIG ID"] ?? clean["ASSIGNMENT"] ?? clean["ASSIGNMENT ID"] ?? clean["ASSIGNMENT_ID"] ?? "").trim();
+      const caseId = String(clean["CASE ID"] ?? clean["CASE"] ?? "").trim();
 
       return {
         _idx: idx,
         DATE: normalizeDate(clean["DATE"]),
-        ORIGIN: String(clean["ORIGIN"] || "").trim(),
+        "STATE NAME": stateName,
+        ORIGIN: stateName,
         STAGE: String(clean["STAGE"] || "Pendiente").trim(),
         STATUS: String(clean["STATUS"] || "").trim(),
-        ASSIGNMENT: assignment,
-        "ASSIGNMENT ID": assignment,
-        CASE: String(clean["CASE"] || "").trim(),
+        "ASSIG ID": assigId,
+        ASSIGNMENT: assigId,
+        "ASSIGNMENT ID": assigId,
+        "CASE ID": caseId,
+        CASE: caseId,
         AGENT: String(clean["AGENT"] || "").trim(),
         TOW: normalizeTow(clean["TOW"])
       };
@@ -531,7 +543,7 @@
         if (end && r.DATE > end) return false;
         if (!opts.ignoreArea && area !== "ALL" && normalizeTow(r.TOW) !== normalizeTow(area)) return false;
         if (!opts.ignoreStage && selectedStage && r.STAGE.toLowerCase() !== selectedStage.toLowerCase()) return false;
-        if (selectedState && r.ORIGIN.toLowerCase() !== selectedState.toLowerCase()) return false;
+        if (selectedState && getStateName(r).toLowerCase() !== selectedState.toLowerCase()) return false;
         if (!opts.ignoreAgent && selectedAgent && r.AGENT.toLowerCase() !== selectedAgent.toLowerCase()) return false;
         return true;
       });
@@ -706,7 +718,7 @@
       const grid = document.getElementById("agentsGrid");
 
       if (!list.length) {
-        grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">No hay registros de asesores. Carga un Excel o crea un registro nuevo.</div>`;
+        grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">No hay registros de AGENT. Carga un Excel o crea un registro nuevo.</div>`;
         return;
       }
 
@@ -745,10 +757,10 @@
     function renderDetailTable(data) {
       const q = (document.getElementById("detailSearch").value || "").trim().toLowerCase();
       const filtered = data.filter(r =>
-        String(r.ASSIGNMENT || r["ASSIGNMENT ID"] || "").toLowerCase().includes(q) ||
-        String(r.CASE).toLowerCase().includes(q) ||
+        getAssigId(r).toLowerCase().includes(q) ||
+        getCaseId(r).toLowerCase().includes(q) ||
         String(r.AGENT).toLowerCase().includes(q) ||
-        String(r.ORIGIN).toLowerCase().includes(q) ||
+        getStateName(r).toLowerCase().includes(q) ||
         String(r.TOW).toLowerCase().includes(q) ||
         String(r.STAGE).toLowerCase().includes(q) ||
         String(r.STATUS).toLowerCase().includes(q)
@@ -772,15 +784,17 @@
 
       document.getElementById("detailTableBody").innerHTML = slice.map(r => {
         const isDone = r.STAGE.toLowerCase() === "completado";
-        const assignVal = String(r.ASSIGNMENT || r["ASSIGNMENT ID"] || "-").replace(/</g, "<");
+        const assigVal = (getAssigId(r) || "-").replace(/</g, "<");
+        const stateVal = getStateName(r) || "-";
+        const caseVal = getCaseId(r) || "N/A";
         return `
           <tr>
-            <td style="font-weight:600;">${assignVal}</td>
+            <td style="font-weight:600;">${assigVal}</td>
             <td>${r.DATE || "-"}</td>
             <td style="font-weight:600;">${r.AGENT || "-"}</td>
             <td><span class="badge badge-area">${normalizeTow(r.TOW)}</span></td>
             <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">${r.STAGE}</span></td>
-            <td style="color:var(--text-muted);">${r.ORIGIN || "-"} • ${r.CASE || "N/A"}</td>
+            <td style="color:var(--text-muted);">${stateVal} • ${caseVal}</td>
             <td>
               <button class="icon-btn" title="Editar" onclick="editRecord(${r._idx})">✎</button>
               <button class="icon-btn" title="Eliminar" onclick="deleteRecord(${r._idx})">🗑</button>
@@ -808,7 +822,7 @@
           .attr("class", "state").attr("d", path).attr("fill", "#163547")
           .on("mousemove", (event, d) => {
             const name = d.properties.name;
-            const count = getFilteredData().filter(r => r.ORIGIN.toLowerCase() === name.toLowerCase()).length;
+            const count = getFilteredData().filter(r => getStateName(r).toLowerCase() === name.toLowerCase()).length;
             tooltip.style("opacity", 1).style("left", (event.clientX + 12) + "px").style("top", (event.clientY - 28) + "px")
               .html(`<strong>${name}</strong>: ${count} registros`);
           })
@@ -827,7 +841,7 @@
 
     function updateMapColors(data) {
       const counts = {};
-      data.forEach(r => { const st = r.ORIGIN.toLowerCase(); counts[st] = (counts[st] || 0) + 1; });
+      data.forEach(r => { const st = getStateName(r).toLowerCase(); counts[st] = (counts[st] || 0) + 1; });
       const max = Math.max(1, ...Object.values(counts));
       const scale = d3.scaleLinear().domain([0, max]).range(["#103b54", "#00a8e8"]);
       d3.selectAll("#us-map path.state")
@@ -898,11 +912,11 @@
       document.getElementById("editIndex").value = idx;
       document.getElementById("recordModalTitle").textContent = "Editar Registro";
       document.getElementById("fDate").value = r.DATE;
-      document.getElementById("fOrigin").value = r.ORIGIN;
+      document.getElementById("fStateName").value = getStateName(r);
       document.getElementById("fStage").value = r.STAGE;
       document.getElementById("fStatus").value = r.STATUS;
-      document.getElementById("fAssign").value = r.ASSIGNMENT || r["ASSIGNMENT ID"];
-      document.getElementById("fCase").value = r.CASE;
+      document.getElementById("fAssigId").value = getAssigId(r);
+      document.getElementById("fCaseId").value = getCaseId(r);
       document.getElementById("fAgent").value = r.AGENT;
       document.getElementById("fTow").value = normalizeTow(r.TOW);
       document.getElementById("newRecordModal").classList.add("open");
@@ -918,15 +932,20 @@
     function saveRecord(e) {
       e.preventDefault();
       const idx = Number(document.getElementById("editIndex").value);
-      const assignVal = document.getElementById("fAssign").value.trim();
+      const stateName = document.getElementById("fStateName").value.trim();
+      const assigId = document.getElementById("fAssigId").value.trim();
+      const caseId = document.getElementById("fCaseId").value.trim();
       const item = {
         DATE: document.getElementById("fDate").value,
-        ORIGIN: document.getElementById("fOrigin").value.trim(),
+        "STATE NAME": stateName,
+        ORIGIN: stateName,
         STAGE: document.getElementById("fStage").value,
         STATUS: document.getElementById("fStatus").value.trim(),
-        ASSIGNMENT: assignVal,
-        "ASSIGNMENT ID": assignVal,
-        CASE: document.getElementById("fCase").value.trim(),
+        "ASSIG ID": assigId,
+        ASSIGNMENT: assigId,
+        "ASSIGNMENT ID": assigId,
+        "CASE ID": caseId,
+        CASE: caseId,
         AGENT: document.getElementById("fAgent").value.trim(),
         TOW: normalizeTow(document.getElementById("fTow").value)
       };
@@ -944,12 +963,12 @@
     initMap();
   </script>
 
-  <!-- Panel interactivo de ASSIGNMENT por STATUS (aislado, sin tocar el cargador) -->
+  <!-- Panel interactivo de ASSIG ID por STATUS (aislado, sin tocar el cargador) -->
   <div id="statusAssignmentsPanel" style="display:none; margin: 0 0 16px 0; padding: 14px 18px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
-      <strong id="statusAssignmentsTitle">ASSIGNMENT</strong>
+      <strong id="statusAssignmentsTitle">ASSIG ID</strong>
       <div style="display:flex; gap:8px;">
-        <button type="button" class="btn btn-secondary" id="copyAssignmentsBtn">Copiar ASSIGNMENT</button>
+        <button type="button" class="btn btn-secondary" id="copyAssignmentsBtn">Copiar ASSIG ID</button>
         <button type="button" class="btn btn-secondary" id="clearStatusPanelBtn">Limpiar filtro STATUS</button>
       </div>
     </div>
@@ -977,7 +996,7 @@
 
     function getAssignmentValue(row) {
       if (!row || typeof row !== "object") return "";
-      const val = row["ASSIGNMENT"] ?? row["ASSIGNMENT ID"] ?? row["ASSIGNMENT_ID"] ?? row["SEGMENT ID"] ?? "";
+      const val = row["ASSIG ID"] ?? row["ASSIGNMENT"] ?? row["ASSIGNMENT ID"] ?? row["ASSIGNMENT_ID"] ?? row["SEGMENT ID"] ?? "";
       return String(val).trim();
     }
 
@@ -991,18 +1010,18 @@
 
     function syncDetailIdsFromRaw() {
       try {
-        if (!Array.isArray(rawData)) return;
+        if (!Array.isArray(window.rawData)) return;
         const rows = document.querySelectorAll("#detailTableBody tr");
         if (!rows.length) return;
 
-        const baseList = typeof getFilteredData === "function" ? getFilteredData() : rawData;
+        const baseList = typeof window.getFilteredData === "function" ? window.getFilteredData() : window.rawData;
         const q = (document.getElementById("detailSearch")?.value || "").trim().toLowerCase();
         const filtered = q
           ? baseList.filter(r =>
               getAssignmentValue(r).toLowerCase().includes(q) ||
-              String(r.CASE || "").toLowerCase().includes(q) ||
+              String(r["CASE ID"] ?? r.CASE ?? "").toLowerCase().includes(q) ||
               String(r.AGENT || "").toLowerCase().includes(q) ||
-              String(r.ORIGIN || "").toLowerCase().includes(q) ||
+              String(r["STATE NAME"] ?? r.ORIGIN ?? "").toLowerCase().includes(q) ||
               String(r.TOW || "").toLowerCase().includes(q) ||
               String(r.STAGE || "").toLowerCase().includes(q)
             )
@@ -1021,20 +1040,22 @@
           }
         });
       } catch (err) {
-        console.warn("Sincronización de IDs omitida:", err);
+        console.warn("Sincronización de ASSIG ID omitida:", err);
       }
     }
 
     function renderStatusPanel(statusLabel) {
-      const rows = Array.isArray(rawData) ? rawData : [];
+      const rows = Array.isArray(window.rawData) ? window.rawData : [];
       const matches = rows.filter(r => (String(r?.STATUS || "").trim() || "Sin STATUS") === statusLabel);
       currentCodes = matches.map(getAssignmentValue).filter(Boolean);
 
-      titleEl.textContent = `STATUS: ${statusLabel} (${matches.length} registros • ${currentCodes.length} ASSIGNMENT)`;
+      titleEl.textContent = `STATUS: ${statusLabel} (${matches.length} registros • ${currentCodes.length} ASSIG ID)`;
       chipsEl.innerHTML = matches.length
         ? matches.map(r => {
-            const code = getAssignmentValue(r) || "(sin ASSIGNMENT)";
-            const meta = [r.AGENT, r.STAGE, r.CASE].filter(Boolean).join(" • ");
+            const code = getAssignmentValue(r) || "(sin ASSIG ID)";
+            const caseId = String(r["CASE ID"] ?? r.CASE ?? "").trim();
+            const stateName = String(r["STATE NAME"] ?? r.ORIGIN ?? "").trim();
+            const meta = [r.AGENT, stateName, caseId ? `CASE ID: ${caseId}` : ""].filter(Boolean).join(" • ");
             return `<span class="badge badge-area" title="${escapeHtml(meta)}">${escapeHtml(code)}</span>`;
           }).join("")
         : `<span class="card-hint">No hay registros en este STATUS.</span>`;
