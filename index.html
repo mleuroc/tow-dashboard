@@ -22,7 +22,6 @@
       --blue: #00a8e8;
       --pink: #c27893;
       --red: #e05a47;
-      --green: #4ecdc4;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
@@ -142,10 +141,10 @@
     .area-pills { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; color: var(--text-muted); }
     .area-pill { display: inline-flex; align-items: center; gap: 4px; background: #181a22; padding: 2px 7px; border-radius: 999px; }
 
-    /* TABLES */
+    /* DETAIL TABLE */
     .table-wrap { overflow-x: auto; }
     table.detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    table.detail-table th, table.detail-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #1d1e24; }
+    table.detail-table th, table.detail-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #1d1e24; }
     table.detail-table th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; border-bottom: 1px solid var(--border); }
     table.detail-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     .empty-state { text-align: center; color: var(--text-muted); padding: 28px 12px; }
@@ -180,8 +179,8 @@
     .form-group label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
     .form-group input, .form-group select { background: var(--bg-input); border: 1px solid var(--border); color: var(--text-main); padding: 8px 10px; border-radius: 6px; font-size: 13px; outline: none; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
-    .dropzone { border: 1.5px dashed var(--border); border-radius: 10px; padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 12px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
-    .dropzone:hover, .dropzone.dragover { border-color: var(--yellow); color: var(--text-main); background: rgba(230, 200, 110, 0.06); }
+    .dropzone { border: 1.5px dashed var(--border); border-radius: 10px; padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px; margin-bottom: 14px; cursor: pointer; }
+    .dropzone:hover { border-color: var(--yellow); color: var(--text-main); }
 
     @media (max-width: 1300px) {
       .kpi-grid { grid-template-columns: repeat(4, 1fr); }
@@ -311,7 +310,7 @@
     <div class="card-header">
       <div>
         <span class="card-title">Reporte y Segmentación por Estatus (STATUS)</span>
-        <span class="card-hint" style="margin-left: 8px;">Dinámico: se adapta a cambios de nombre o nuevos estatus del Excel</span>
+        <span class="card-hint" style="margin-left: 8px;">Dinámico: se adapta a cambios o nuevos estatus</span>
       </div>
       <button class="btn btn-secondary" onclick="exportStatusReportCsv()">⬇ Exportar reporte STATUS (.csv)</button>
     </div>
@@ -387,7 +386,7 @@
             <th>Fecha</th>
             <th>Asesor</th>
             <th>Área (TOW)</th>
-            <th>STAGE</th>
+            <th>Estado (STAGE)</th>
             <th>STATUS</th>
             <th>Origen / Caso</th>
             <th>Acciones</th>
@@ -403,23 +402,20 @@
   <!-- MODAL CARGA -->
   <div class="modal-overlay" id="uploadModal">
     <div class="modal">
-      <h2>Cargar archivo de seguimiento (OneDrive)</h2>
-      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
-        Arrastra aquí o haz clic para seleccionar tu <strong>.xlsx, .xls o .csv</strong><br>
-        <span style="font-size:11px;">Tip: si está en OneDrive, usa <em>Descargar una copia</em> y súbelo cerrado.</span>
+      <h2>Cargar archivo Excel de seguimiento</h2>
+      <div class="dropzone" onclick="document.getElementById('fileInput').click()">
+        Haz clic aquí para seleccionar tu archivo <strong>.xlsx, .xls o .csv</strong><br>
+        <span style="font-size:11px;">Columnas: DATE, ORIGIN, STAGE, STATUS, ASSIGNMENT ID, CASE, AGENT, TOW</span>
       </div>
       <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" style="display:none;" onchange="handleFileUpload(event)" />
-      <div id="uploadStatus" style="font-size:12px;color:var(--text-muted);margin-bottom:12px;"></div>
-
       <div class="form-group" style="margin-bottom: 14px;">
-        <label>Enlace de OneDrive / SharePoint (opcional)</label>
-        <input type="url" id="oneDriveUrl" placeholder="https://..." oninput="toggleOpenLinkBtn()" />
+        <label>O pega un enlace directo de descarga (OneDrive / SharePoint público)</label>
+        <input type="url" id="oneDriveUrl" placeholder="https://..." />
       </div>
       <div class="modal-actions">
-        <button class="btn btn-secondary" id="openOneDriveBtn" style="display:none;" onclick="openOneDriveInTab()">↗ Abrir enlace</button>
-        <button class="btn btn-secondary" onclick="exportToExcel()">⬇ Exportar (.xlsx)</button>
+        <button class="btn btn-secondary" onclick="exportToExcel()">⬇ Exportar actual (.xlsx)</button>
         <button class="btn btn-secondary" onclick="closeModals()">Cancelar</button>
-        <button class="btn btn-primary" onclick="loadFromUrl()">Probar URL directa</button>
+        <button class="btn btn-primary" onclick="loadFromUrl()">Cargar desde URL</button>
       </div>
     </div>
   </div>
@@ -439,7 +435,7 @@
           </div>
           <div class="form-group">
             <label>STATUS</label>
-            <input type="text" id="fStatus" list="statusSuggestions" placeholder="Ej. Tow Scheduled" />
+            <input type="text" id="fStatus" list="statusSuggestions" />
             <datalist id="statusSuggestions"></datalist>
           </div>
           <div class="form-group"><label>ASSIGNMENT ID</label><input type="text" id="fAssign" /></div>
@@ -556,6 +552,18 @@
       rawData.forEach((r, i) => r._idx = i);
     }
 
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "'");
+    }
+
     function getUniqueStatuses(data = rawData) {
       const map = new Map();
       data.forEach(r => {
@@ -583,20 +591,8 @@
         document.getElementById("resetStatusBtn").style.display = "none";
       }
 
-      const datalist = document.getElementById("statusSuggestions");
-      datalist.innerHTML = statuses.map(s => `<option value="${escapeAttr(s)}"></option>`).join("");
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
-    }
-
-    function escapeAttr(str) {
-      return escapeHtml(str).replace(/'/g, "'");
+      document.getElementById("statusSuggestions").innerHTML =
+        statuses.map(s => `<option value="${escapeAttr(s)}"></option>`).join("");
     }
 
     function getFilteredData(opts = {}) {
@@ -637,8 +633,8 @@
     }
 
     function toggleStatusFilter(status) {
-      const isSame = selectedStatus && selectedStatus.toLowerCase() === String(status).toLowerCase();
-      setStatusFilter(isSame ? null : status);
+      const same = selectedStatus && selectedStatus.toLowerCase() === String(status).toLowerCase();
+      setStatusFilter(same ? null : status);
     }
 
     function clearStatusFilter() { setStatusFilter(null); }
@@ -1030,99 +1026,36 @@
         .classed("active", d => selectedState && d.properties.name.toLowerCase() === selectedState.toLowerCase());
     }
 
-    function setUploadStatus(msg, isError = false) {
-      const el = document.getElementById("uploadStatus");
-      if (!el) return;
-      el.textContent = msg;
-      el.style.color = isError ? "var(--red)" : "var(--yellow)";
-    }
-
-    function toggleOpenLinkBtn() {
-      const url = document.getElementById("oneDriveUrl").value.trim();
-      document.getElementById("openOneDriveBtn").style.display = url ? "inline-flex" : "none";
-    }
-
-    function openOneDriveInTab() {
-      const url = document.getElementById("oneDriveUrl").value.trim();
-      if (url) window.open(url, "_blank", "noopener,noreferrer");
-    }
-
-    function setupDropzone() {
-      const dz = document.getElementById("dropzone");
-      if (!dz) return;
-      ["dragenter", "dragover"].forEach(evt => {
-        dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add("dragover"); });
-      });
-      ["dragleave", "drop"].forEach(evt => {
-        dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.remove("dragover"); });
-      });
-      dz.addEventListener("drop", e => {
-        const file = e.dataTransfer?.files?.[0];
-        if (!file) return;
-        readLocalFile(file);
-      });
-    }
-
-    function readLocalFile(file) {
-      setUploadStatus(`Leyendo "${file.name}"...`);
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          parseWorkbook(e.target.result, file.name);
-        } catch (err) {
-          setUploadStatus("No se pudo leer el archivo: " + (err.message || err), true);
-        }
-      };
-      reader.onerror = () => setUploadStatus("Error al leer el archivo local (¿está bloqueado o en uso?).", true);
-      reader.readAsArrayBuffer(file);
-    }
-
-    function parseWorkbook(arrayBuffer, fileName = "Excel") {
+    function parseWorkbook(arrayBuffer) {
       const wb = XLSX.read(arrayBuffer, { type: "array" });
-      if (!wb.SheetNames?.length) throw new Error("El archivo no tiene hojas legibles.");
-
       const sheetName = wb.SheetNames.includes("Gestion") ? "Gestion" : wb.SheetNames[0];
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
-      if (!rows.length) throw new Error(`La hoja "${sheetName}" está vacía.`);
-
+      if (!rows.length) return alert("El archivo no contiene registros.");
       rawData = rows.map((r, i) => normalizeRow(r, i));
       saveToStorage();
       currentPage = 1;
       autoSetDateBounds();
       updateDashboard();
-      setUploadStatus(`Cargados ${rawData.length} registros desde ${fileName}.`);
-      setTimeout(() => {
-        setUploadStatus("");
-        document.getElementById("fileInput").value = "";
-        closeModals();
-      }, 450);
+      closeModals();
     }
 
     function handleFileUpload(event) {
-      const file = event.target.files?.[0];
+      const file = event.target.files[0];
       if (!file) return;
-      readLocalFile(file);
+      const reader = new FileReader();
+      reader.onload = e => parseWorkbook(e.target.result);
+      reader.readAsArrayBuffer(file);
     }
 
     async function loadFromUrl() {
       const url = document.getElementById("oneDriveUrl").value.trim();
-      if (!url) return setUploadStatus("Pega un enlace o sube el archivo descargado.", true);
-
-      setUploadStatus("Intentando descarga directa...");
+      if (!url) return alert("Pega un enlace válido.");
       try {
-        const res = await fetch(url, { mode: "cors" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const contentType = res.headers.get("content-type") || "";
-        const buffer = await res.arrayBuffer();
-        if (contentType.includes("text/html")) {
-          throw new Error("OneDrive devolvió una vista web (HTML), no el .xlsx.");
-        }
-        parseWorkbook(buffer, "OneDrive");
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        parseWorkbook(await res.arrayBuffer());
       } catch {
-        setUploadStatus(
-          "OneDrive bloqueó la descarga directa (CORS/permisos). Usa 'Abrir enlace', descárgalo y súbelo aquí.",
-          true
-        );
+        alert("No se pudo descargar por CORS/privacidad. Descarga el .xlsx y súbelo con el selector.");
       }
     }
 
@@ -1139,8 +1072,7 @@
         COMPLETADOS: s.done,
         PENDIENTES: s.pend
       }));
-      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
-      XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen_STATUS");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), "Resumen_STATUS");
 
       XLSX.writeFile(wb, "Tow_Dashboard_Actualizado.xlsx");
     }
@@ -1153,11 +1085,7 @@
       }
     }
 
-    function openUploadModal() {
-      setUploadStatus("");
-      toggleOpenLinkBtn();
-      document.getElementById("uploadModal").classList.add("open");
-    }
+    function openUploadModal() { document.getElementById("uploadModal").classList.add("open"); }
     function openNewRecordModal() {
       syncStatusControls();
       document.getElementById("editIndex").value = "-1";
@@ -1212,7 +1140,6 @@
     document.getElementById("startDate").addEventListener("change", () => { currentPage = 1; updateDashboard(); });
     document.getElementById("endDate").addEventListener("change", () => { currentPage = 1; updateDashboard(); });
 
-    setupDropzone();
     autoSetDateBounds();
     updateDashboard();
     initMap();
