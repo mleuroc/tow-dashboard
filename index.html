@@ -22,6 +22,7 @@
       --blue: #00a8e8;
       --pink: #c27893;
       --red: #e05a47;
+      --green: #4ecdc4;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
@@ -82,6 +83,7 @@
     /* CHARTS & SECTIONS */
     .row-mid { display: grid; grid-template-columns: 1fr 1.6fr 1.35fr; gap: 14px; margin-bottom: 16px; }
     .row-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+    .status-report-grid { display: grid; grid-template-columns: 1.15fr 1.35fr; gap: 16px; align-items: stretch; }
     .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; margin-bottom: 16px; }
     .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
     .card-title { font-size: 14px; font-weight: 600; color: var(--text-main); }
@@ -93,6 +95,21 @@
     .donut-center .lbl { font-size: 10px; color: var(--text-muted); letter-spacing: 1px; }
     .donut-legend { display: flex; justify-content: center; gap: 18px; margin-top: 8px; font-size: 12px; color: var(--text-muted); }
     .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+
+    /* STATUS SEGMENTATION */
+    .status-pills-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .status-tile {
+      background: #101218; border: 1px solid #222633; border-radius: 10px; padding: 11px 13px;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s, transform 0.15s;
+    }
+    .status-tile:hover { border-color: rgba(0, 168, 232, 0.55); transform: translateY(-1px); }
+    .status-tile.active { border-color: var(--yellow); background: rgba(230, 200, 110, 0.08); }
+    .status-tile-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .status-tile-name { font-size: 12px; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .status-tile-pct { font-size: 11px; color: var(--yellow); font-weight: 700; }
+    .status-tile-count { font-size: 20px; font-weight: 700; color: var(--text-main); }
+    .status-bar-track { height: 5px; border-radius: 999px; background: #1f2330; overflow: hidden; margin-top: 8px; }
+    .status-bar-fill { height: 100%; background: var(--blue); border-radius: 999px; }
 
     /* US MAP */
     #us-map { width: 100%; height: 240px; }
@@ -125,10 +142,10 @@
     .area-pills { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; color: var(--text-muted); }
     .area-pill { display: inline-flex; align-items: center; gap: 4px; background: #181a22; padding: 2px 7px; border-radius: 999px; }
 
-    /* DETAIL TABLE */
+    /* TABLES */
     .table-wrap { overflow-x: auto; }
     table.detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    table.detail-table th, table.detail-table td { padding: 11px 12px; text-align: left; border-bottom: 1px solid #1d1e24; }
+    table.detail-table th, table.detail-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #1d1e24; }
     table.detail-table th { color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; border-bottom: 1px solid var(--border); }
     table.detail-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     .empty-state { text-align: center; color: var(--text-muted); padding: 28px 12px; }
@@ -140,6 +157,7 @@
     .badge-done { background: rgba(224, 90, 71, 0.14); color: #f28b7c; border-color: rgba(224, 90, 71, 0.35); }
     .badge-pend { background: rgba(230, 200, 110, 0.14); color: var(--yellow); border-color: rgba(230, 200, 110, 0.35); }
     .badge-area { background: rgba(0, 168, 232, 0.12); color: var(--blue); border-color: rgba(0, 168, 232, 0.25); }
+    .badge-status { background: rgba(194, 120, 147, 0.14); color: #e5a9bf; border-color: rgba(194, 120, 147, 0.3); }
 
     .icon-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 4px 6px; border-radius: 6px; }
     .icon-btn:hover { background: var(--bg-input); color: var(--text-main); }
@@ -168,7 +186,7 @@
     @media (max-width: 1300px) {
       .kpi-grid { grid-template-columns: repeat(4, 1fr); }
       .agents-grid { grid-template-columns: repeat(2, 1fr); }
-      .row-mid, .row-bot { grid-template-columns: 1fr; }
+      .row-mid, .row-bot, .status-report-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 650px) {
       .kpi-grid, .agents-grid, .form-grid { grid-template-columns: 1fr; }
@@ -196,7 +214,14 @@
           <option value="Other">Other</option>
         </select>
       </div>
+      <div class="control-box">
+        <span>STATUS:</span>
+        <select id="statusFilter" onchange="onStatusSelectChange()">
+          <option value="ALL">TODOS</option>
+        </select>
+      </div>
       <button class="btn btn-reset" id="resetStageBtn" onclick="clearStageFilter()">✕ Estatus: <span id="activeStageName"></span></button>
+      <button class="btn btn-reset" id="resetStatusBtn" onclick="clearStatusFilter()">✕ STATUS: <span id="activeStatusName"></span></button>
       <button class="btn btn-reset" id="resetStateBtn" onclick="clearStateFilter()">✕ Estado: <span id="activeStateName"></span></button>
       <button class="btn btn-reset" id="resetAgentBtn" onclick="clearAgentFilter()">✕ Asesor: <span id="activeAgentName"></span></button>
       <button class="btn btn-danger" onclick="clearAllData()">🗑 Limpiar datos</button>
@@ -281,6 +306,39 @@
     </div>
   </section>
 
+  <!-- REPORTE DINÁMICO POR STATUS -->
+  <section class="card">
+    <div class="card-header">
+      <div>
+        <span class="card-title">Reporte y Segmentación por Estatus (STATUS)</span>
+        <span class="card-hint" style="margin-left: 8px;">Dinámico: se adapta a cambios de nombre o nuevos estatus del Excel</span>
+      </div>
+      <button class="btn btn-secondary" onclick="exportStatusReportCsv()">⬇ Exportar reporte STATUS (.csv)</button>
+    </div>
+
+    <div class="status-pills-grid" id="statusTilesGrid"></div>
+
+    <div class="status-report-grid">
+      <div class="chart-wrapper" style="min-height: 240px;">
+        <canvas id="statusChart"></canvas>
+      </div>
+      <div class="table-wrap">
+        <table class="detail-table">
+          <thead>
+            <tr>
+              <th>STATUS</th>
+              <th>Casos</th>
+              <th>% Total</th>
+              <th>Comp.</th>
+              <th>Pend.</th>
+            </tr>
+          </thead>
+          <tbody id="statusReportBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
   <!-- BOTTOM CHARTS -->
   <section class="row-bot">
     <div class="card">
@@ -313,7 +371,7 @@
         <div class="card-hint" id="detailSubtitle">Mostrando 0 de 0 registros filtrados</div>
       </div>
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <input type="text" id="detailSearch" class="search-input" placeholder="Buscar ID, caso, asesor, estado..." oninput="currentPage = 1; renderDetailTable(getFilteredData())" />
+        <input type="text" id="detailSearch" class="search-input" placeholder="Buscar ID, caso, asesor, STATUS..." oninput="currentPage = 1; renderDetailTable(getFilteredData())" />
         <div class="pagination">
           <button class="page-btn" id="prevPageBtn" onclick="changePage(-1)">‹</button>
           <span id="pageInfo">Página 1 de 1</span>
@@ -329,7 +387,8 @@
             <th>Fecha</th>
             <th>Asesor</th>
             <th>Área (TOW)</th>
-            <th>Estado (STAGE)</th>
+            <th>STAGE</th>
+            <th>STATUS</th>
             <th>Origen / Caso</th>
             <th>Acciones</th>
           </tr>
@@ -375,7 +434,11 @@
             <label>STAGE</label>
             <select id="fStage"><option value="Completado">Completado</option><option value="Pendiente">Pendiente</option></select>
           </div>
-          <div class="form-group"><label>STATUS</label><input type="text" id="fStatus" /></div>
+          <div class="form-group">
+            <label>STATUS</label>
+            <input type="text" id="fStatus" list="statusSuggestions" placeholder="Ej. Tow Scheduled" />
+            <datalist id="statusSuggestions"></datalist>
+          </div>
           <div class="form-group"><label>ASSIGNMENT ID</label><input type="text" id="fAssign" /></div>
           <div class="form-group"><label>CASE</label><input type="text" id="fCase" /></div>
           <div class="form-group"><label>AGENT</label><input type="text" id="fAgent" required /></div>
@@ -400,6 +463,7 @@
   <script>
     const AREAS = ["Agero", "Urgently", "inbound", "Other"];
     const TOW_COLORS = { Agero: "#e6c86e", Urgently: "#00a8e8", inbound: "#c27893", Other: "#e05a47" };
+    const STATUS_PALETTE = ["#00a8e8", "#e6c86e", "#c27893", "#4ecdc4", "#e05a47", "#7c83fd", "#95d5b2", "#f4a261"];
     const STORAGE_KEY = "tow_dashboard_records_v1";
     const PAGE_SIZE = 15;
 
@@ -407,8 +471,9 @@
     let selectedState = null;
     let selectedAgent = null;
     let selectedStage = null;
+    let selectedStatus = null;
     let currentPage = 1;
-    let stageChart, dateChart, horizChart, vertChart;
+    let stageChart, dateChart, horizChart, vertChart, statusChart;
 
     function loadSavedData() {
       try {
@@ -436,8 +501,10 @@
       selectedState = null;
       selectedAgent = null;
       selectedStage = null;
+      selectedStatus = null;
       currentPage = 1;
       document.getElementById("resetStageBtn").style.display = "none";
+      document.getElementById("resetStatusBtn").style.display = "none";
       document.getElementById("resetStateBtn").style.display = "none";
       document.getElementById("resetAgentBtn").style.display = "none";
       document.getElementById("startDate").value = "";
@@ -486,6 +553,49 @@
       rawData.forEach((r, i) => r._idx = i);
     }
 
+    function getUniqueStatuses(data = rawData) {
+      const map = new Map();
+      data.forEach(r => {
+        const val = String(r.STATUS || "").trim();
+        if (!val) return;
+        const key = val.toLowerCase();
+        if (!map.has(key)) map.set(key, val);
+      });
+      return Array.from(map.values()).sort((a, b) => a.localeCompare(b, "es"));
+    }
+
+    function syncStatusControls() {
+      const statuses = getUniqueStatuses(rawData);
+      const select = document.getElementById("statusFilter");
+      const currentVal = selectedStatus || "ALL";
+
+      select.innerHTML = `<option value="ALL">TODOS</option>` +
+        statuses.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
+
+      if (currentVal !== "ALL" && statuses.some(s => s.toLowerCase() === currentVal.toLowerCase())) {
+        select.value = statuses.find(s => s.toLowerCase() === currentVal.toLowerCase());
+      } else {
+        select.value = "ALL";
+        selectedStatus = null;
+        document.getElementById("resetStatusBtn").style.display = "none";
+      }
+
+      const datalist = document.getElementById("statusSuggestions");
+      datalist.innerHTML = statuses.map(s => `<option value="${escapeAttr(s)}"></option>`).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "'");
+    }
+
     function getFilteredData(opts = {}) {
       const start = document.getElementById("startDate").value;
       const end = document.getElementById("endDate").value;
@@ -496,6 +606,7 @@
         if (end && r.DATE > end) return false;
         if (!opts.ignoreArea && area !== "ALL" && normalizeTow(r.TOW) !== normalizeTow(area)) return false;
         if (!opts.ignoreStage && selectedStage && r.STAGE.toLowerCase() !== selectedStage.toLowerCase()) return false;
+        if (!opts.ignoreStatus && selectedStatus && String(r.STATUS || "").trim().toLowerCase() !== selectedStatus.toLowerCase()) return false;
         if (selectedState && r.ORIGIN.toLowerCase() !== selectedState.toLowerCase()) return false;
         if (!opts.ignoreAgent && selectedAgent && r.AGENT.toLowerCase() !== selectedAgent.toLowerCase()) return false;
         return true;
@@ -510,11 +621,28 @@
       updateDashboard();
     }
 
-    function toggleStageFilter(stage) {
-      setStageFilter(selectedStage === stage ? null : stage);
+    function toggleStageFilter(stage) { setStageFilter(selectedStage === stage ? null : stage); }
+    function clearStageFilter() { setStageFilter(null); }
+
+    function setStatusFilter(status) {
+      selectedStatus = status || null;
+      currentPage = 1;
+      document.getElementById("statusFilter").value = selectedStatus || "ALL";
+      document.getElementById("resetStatusBtn").style.display = selectedStatus ? "inline-flex" : "none";
+      document.getElementById("activeStatusName").textContent = selectedStatus || "";
+      updateDashboard();
     }
 
-    function clearStageFilter() { setStageFilter(null); }
+    function toggleStatusFilter(status) {
+      const isSame = selectedStatus && selectedStatus.toLowerCase() === String(status).toLowerCase();
+      setStatusFilter(isSame ? null : status);
+    }
+
+    function clearStatusFilter() { setStatusFilter(null); }
+    function onStatusSelectChange() {
+      const val = document.getElementById("statusFilter").value;
+      setStatusFilter(val === "ALL" ? null : val);
+    }
 
     function toggleAreaFilter(area) {
       const sel = document.getElementById("areaFilter");
@@ -571,17 +699,112 @@
         document.getElementById("kpiCard" + id).classList.toggle("active-filter", area === k);
       });
 
-      document.getElementById("kpiCardTotal").classList.toggle("active-filter", !selectedStage && area === "ALL");
+      document.getElementById("kpiCardTotal").classList.toggle("active-filter", !selectedStage && !selectedStatus && area === "ALL");
       document.getElementById("kpiCardDone").classList.toggle("active-filter", selectedStage === "Completado");
       document.getElementById("kpiCardPend").classList.toggle("active-filter", selectedStage === "Pendiente");
 
       return { done, pend, towCounts };
     }
 
+    function buildStatusSummary(data) {
+      const map = new Map();
+      data.forEach(r => {
+        const label = String(r.STATUS || "").trim() || "Sin STATUS";
+        const key = label.toLowerCase();
+        if (!map.has(key)) map.set(key, { status: label, total: 0, done: 0, pend: 0, pct: 0 });
+        const item = map.get(key);
+        item.total++;
+        if (r.STAGE.toLowerCase() === "completado") item.done++; else item.pend++;
+      });
+
+      const totalAll = data.length || 1;
+      return Array.from(map.values())
+        .map(item => ({ ...item, pct: (item.total / totalAll) * 100 }))
+        .sort((a, b) => b.total - a.total || a.status.localeCompare(b.status, "es"));
+    }
+
+    function renderStatusReport(dataForReport) {
+      const summary = buildStatusSummary(dataForReport);
+      const tilesGrid = document.getElementById("statusTilesGrid");
+      const tbody = document.getElementById("statusReportBody");
+
+      if (!summary.length) {
+        tilesGrid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">No hay datos para segmentar por STATUS.</div>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-state">Sin estatus registrados.</td></tr>`;
+        if (statusChart) statusChart.destroy();
+        return;
+      }
+
+      tilesGrid.innerHTML = summary.map((s, i) => {
+        const isActive = selectedStatus && selectedStatus.toLowerCase() === s.status.toLowerCase();
+        const color = STATUS_PALETTE[i % STATUS_PALETTE.length];
+        return `
+          <div class="status-tile ${isActive ? "active" : ""}" onclick="toggleStatusFilter('${escapeAttr(s.status)}')">
+            <div class="status-tile-top">
+              <span class="status-tile-name" title="${escapeAttr(s.status)}">${escapeHtml(s.status)}</span>
+              <span class="status-tile-pct">${s.pct.toFixed(1)}%</span>
+            </div>
+            <div class="status-tile-count">${s.total}</div>
+            <div class="status-bar-track">
+              <div class="status-bar-fill" style="width:${Math.min(100, s.pct)}%;background:${color};"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      tbody.innerHTML = summary.map(s => `
+        <tr style="cursor:pointer;" onclick="toggleStatusFilter('${escapeAttr(s.status)}')">
+          <td><span class="badge badge-status">${escapeHtml(s.status)}</span></td>
+          <td style="font-weight:700;">${s.total}</td>
+          <td>${s.pct.toFixed(1)}%</td>
+          <td class="color-yellow">${s.done}</td>
+          <td class="color-blue">${s.pend}</td>
+        </tr>
+      `).join("");
+
+      if (statusChart) statusChart.destroy();
+      statusChart = new Chart(document.getElementById("statusChart"), {
+        type: "bar",
+        data: {
+          labels: summary.map(s => s.status),
+          datasets: [{
+            label: "Casos",
+            data: summary.map(s => s.total),
+            backgroundColor: summary.map((_, i) => STATUS_PALETTE[i % STATUS_PALETTE.length]),
+            borderRadius: 6,
+            barThickness: 20
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true }, y: { grid: { display: false } } }
+        }
+      });
+    }
+
+    function exportStatusReportCsv() {
+      const summary = buildStatusSummary(getFilteredData({ ignoreStatus: true }));
+      if (!summary.length) return alert("No hay datos de STATUS para exportar.");
+      const rows = [["STATUS", "TOTAL", "PCT_TOTAL", "COMPLETADOS", "PENDIENTES"]];
+      summary.forEach(s => rows.push([s.status, s.total, s.pct.toFixed(2), s.done, s.pend]));
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Reporte_STATUS.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
     function updateDashboard() {
       syncIndexes();
-      const baseData = getFilteredData({ ignoreStage: true, ignoreArea: true });
-      const { done, pend, towCounts } = updateKpiStates(baseData);
+      syncStatusControls();
+      const baseData = getFilteredData({ ignoreStage: true, ignoreArea: true, ignoreStatus: true });
+      const { towCounts } = updateKpiStates(baseData);
       const data = getFilteredData();
 
       document.getElementById("donutTotal").textContent = data.length.toLocaleString("es-CO");
@@ -589,6 +812,7 @@
       document.getElementById("legPend").textContent = data.filter(r => r.STAGE.toLowerCase() !== "completado").length;
 
       renderCharts(data, towCounts);
+      renderStatusReport(getFilteredData({ ignoreStatus: true }));
       updateMapColors(data);
       renderAgentCards(getFilteredData({ ignoreAgent: true }));
       renderDetailTable(data);
@@ -689,13 +913,13 @@
         const pills = AREAS.map(area => `<span class="area-pill"><i class="dot" style="background:${TOW_COLORS[area]};width:6px;height:6px;margin-right:2px;"></i>${area}: <strong>${a.areas[area]}</strong></span>`).join("");
 
         return `
-          <div class="agent-card ${active ? "active" : ""}" onclick="toggleAgentFilter('${a.agent.replace(/'/g, "\\'")}')">
+          <div class="agent-card ${active ? "active" : ""}" onclick="toggleAgentFilter('${escapeAttr(a.agent)}')">
             <div class="agent-top">
               <div class="agent-ring" style="background: conic-gradient(#e6c86e ${deg}deg, #252936 0deg);">
                 <span>${pct.toFixed(1)}%</span>
               </div>
               <div style="min-width:0;flex:1;">
-                <div class="agent-name" title="${a.agent}">${a.agent}</div>
+                <div class="agent-name" title="${escapeAttr(a.agent)}">${escapeHtml(a.agent)}</div>
                 <div class="agent-metrics">
                   <div><span class="lbl">Comp.</span><span class="val color-yellow">${a.done}</span></div>
                   <div><span class="lbl">Pend.</span><span class="val color-blue">${a.pend}</span></div>
@@ -718,7 +942,8 @@
         String(r.AGENT).toLowerCase().includes(q) ||
         String(r.ORIGIN).toLowerCase().includes(q) ||
         String(r.TOW).toLowerCase().includes(q) ||
-        String(r.STAGE).toLowerCase().includes(q)
+        String(r.STAGE).toLowerCase().includes(q) ||
+        String(r.STATUS).toLowerCase().includes(q)
       );
 
       const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
@@ -733,7 +958,7 @@
       document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
 
       if (!slice.length) {
-        document.getElementById("detailTableBody").innerHTML = `<tr><td colspan="7" class="empty-state">Sin registros para mostrar.</td></tr>`;
+        document.getElementById("detailTableBody").innerHTML = `<tr><td colspan="8" class="empty-state">Sin registros para mostrar.</td></tr>`;
         return;
       }
 
@@ -741,12 +966,13 @@
         const isDone = r.STAGE.toLowerCase() === "completado";
         return `
           <tr>
-            <td>${r["ASSIGNMENT ID"] || r._idx + 1}</td>
-            <td>${r.DATE || "-"}</td>
-            <td style="font-weight:600;">${r.AGENT || "-"}</td>
-            <td><span class="badge badge-area">${normalizeTow(r.TOW)}</span></td>
-            <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">${r.STAGE}</span></td>
-            <td style="color:var(--text-muted);">${r.ORIGIN || "-"} • ${r.CASE || "N/A"}</td>
+            <td>${escapeHtml(r["ASSIGNMENT ID"] || r._idx + 1)}</td>
+            <td>${escapeHtml(r.DATE || "-")}</td>
+            <td style="font-weight:600;">${escapeHtml(r.AGENT || "-")}</td>
+            <td><span class="badge badge-area">${escapeHtml(normalizeTow(r.TOW))}</span></td>
+            <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">${escapeHtml(r.STAGE)}</span></td>
+            <td><span class="badge badge-status">${escapeHtml(r.STATUS || "-")}</span></td>
+            <td style="color:var(--text-muted);">${escapeHtml(r.ORIGIN || "-")} • ${escapeHtml(r.CASE || "N/A")}</td>
             <td>
               <button class="icon-btn" title="Editar" onclick="editRecord(${r._idx})">✎</button>
               <button class="icon-btn" title="Eliminar" onclick="deleteRecord(${r._idx})">🗑</button>
@@ -826,10 +1052,16 @@
       const url = document.getElementById("oneDriveUrl").value.trim();
       if (!url) return alert("Pega un enlace válido.");
       try {
-        const res = await fetch(url);
-        if (!res.ok) throw new Error();
-        parseWorkbook(await res.arrayBuffer());
-      } catch {
+        const res = await fetch(url, { mode: "cors" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const contentType = res.headers.get("content-type") || "";
+        const buffer = await res.arrayBuffer();
+        if (contentType.includes("text/html")) {
+          throw new Error("El enlace devolvió HTML en lugar de un archivo Excel.");
+        }
+        parseWorkbook(buffer);
+      } catch (err) {
+        console.error(err);
         alert("No se pudo descargar por CORS/privacidad. Descarga el .xlsx y súbelo con el selector.");
       }
     }
@@ -839,6 +1071,17 @@
       const ws = XLSX.utils.json_to_sheet(cleanRows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Gestion");
+
+      const summaryRows = buildStatusSummary(getFilteredData({ ignoreStatus: true })).map(s => ({
+        STATUS: s.status,
+        TOTAL: s.total,
+        PCT_TOTAL: `${s.pct.toFixed(1)}%`,
+        COMPLETADOS: s.done,
+        PENDIENTES: s.pend
+      }));
+      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+      XLSX.utils.book_append_sheet(wb, wsSummary, "Resumen_STATUS");
+
       XLSX.writeFile(wb, "Tow_Dashboard_Actualizado.xlsx");
     }
 
@@ -852,6 +1095,7 @@
 
     function openUploadModal() { document.getElementById("uploadModal").classList.add("open"); }
     function openNewRecordModal() {
+      syncStatusControls();
       document.getElementById("editIndex").value = "-1";
       document.getElementById("recordModalTitle").textContent = "+ Nuevo Registro";
       document.getElementById("recordForm").reset();
@@ -861,6 +1105,7 @@
     function editRecord(idx) {
       const r = rawData[idx];
       if (!r) return;
+      syncStatusControls();
       document.getElementById("editIndex").value = idx;
       document.getElementById("recordModalTitle").textContent = "Editar Registro";
       document.getElementById("fDate").value = r.DATE;
