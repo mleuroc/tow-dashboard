@@ -133,6 +133,12 @@
     table.detail-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     .empty-state { text-align: center; color: var(--text-muted); padding: 28px 12px; }
 
+    .care-link {
+      color: var(--blue); font-weight: 700; text-decoration: none;
+      border-bottom: 1px dashed rgba(0, 168, 232, 0.5); padding-bottom: 1px;
+    }
+    .care-link:hover { color: var(--yellow); border-bottom-color: var(--yellow); }
+
     .badge {
       display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
       border: 1px solid transparent;
@@ -337,6 +343,7 @@
             <th>TOW</th>
             <th>STAGE</th>
             <th>STATUS</th>
+            <th>CARE</th>
             <th>Acciones</th>
           </tr>
         </thead>
@@ -448,12 +455,18 @@
       return String((r && (r["CASE ID"] ?? r.CASE)) || "").trim();
     }
 
+    function getCareUrl(assigId) {
+      const cleanId = String(assigId ?? "").trim();
+      if (!cleanId) return "";
+      return `https://care.calibercollision.com/Views/AssignmentView.aspx?assign_id=${encodeURIComponent(cleanId)}&fromscheduler=true`;
+    }
+
     function escapeText(str) {
       return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
     }
 
     function loadSavedData() {
@@ -786,15 +799,21 @@
       document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
 
       if (!slice.length) {
-        document.getElementById("detailTableBody").innerHTML = `<tr><td colspan="7" class="empty-state">Sin registros para mostrar.</td></tr>`;
+        document.getElementById("detailTableBody").innerHTML = `<tr><td colspan="8" class="empty-state">Sin registros para mostrar.</td></tr>`;
         return;
       }
 
       document.getElementById("detailTableBody").innerHTML = slice.map(r => {
         const isDone = r.STAGE.toLowerCase() === "completado";
-        const assigVal = escapeText(getAssigId(r) || "-");
+        const assigRaw = getAssigId(r);
+        const assigVal = escapeText(assigRaw || "-");
         const statusVal = escapeText(String(r.STATUS || "").trim() || "-");
         const metaTitle = escapeText([getStateName(r), getCaseId(r) ? `CASE ID: ${getCaseId(r)}` : ""].filter(Boolean).join(" • "));
+        const careUrl = getCareUrl(assigRaw);
+        const careCell = careUrl
+          ? `<a class="care-link" href="${escapeText(careUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeText(careUrl)}">CARE</a>`
+          : `<span style="color:var(--text-muted);">-</span>`;
+
         return `
           <tr>
             <td style="font-weight:600;">${assigVal}</td>
@@ -803,6 +822,7 @@
             <td><span class="badge badge-area">${normalizeTow(r.TOW)}</span></td>
             <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">${escapeText(r.STAGE)}</span></td>
             <td style="color:var(--text-main);" title="${metaTitle}">${statusVal}</td>
+            <td>${careCell}</td>
             <td>
               <button class="icon-btn" title="Editar" onclick="editRecord(${r._idx})">✎</button>
               <button class="icon-btn" title="Eliminar" onclick="deleteRecord(${r._idx})">🗑</button>
@@ -1010,10 +1030,10 @@
 
     function escapeHtml(str) {
       return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/&/g, "&")
+        .replace(/</g, "<")
+        .replace(/>/g, ">")
+        .replace(/"/g, """);
     }
 
     function renderStatusPanel(statusLabel) {
