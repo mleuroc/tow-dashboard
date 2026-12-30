@@ -439,6 +439,7 @@
     const PAGE_SIZE = 15;
 
     let rawData = loadSavedData();
+    window.rawData = rawData;
     let selectedState = null;
     let selectedAgent = null;
     let selectedStage = null;
@@ -488,6 +489,7 @@
     function clearAllData() {
       if (!confirm("¿Borrar todos los registros cargados y dejar el dashboard vacío?")) return;
       rawData = [];
+      window.rawData = rawData;
       selectedState = null;
       selectedAgent = null;
       selectedStage = null;
@@ -872,6 +874,7 @@
       const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
       if (!rows.length) return alert("El archivo no contiene registros.");
       rawData = rows.map((r, i) => normalizeRow(r, i));
+      window.rawData = rawData;
       saveToStorage();
       currentPage = 1;
       autoSetDateBounds();
@@ -941,6 +944,7 @@
     function deleteRecord(idx) {
       if (!confirm("¿Eliminar este registro?")) return;
       rawData.splice(idx, 1);
+      window.rawData = rawData;
       saveToStorage();
       updateDashboard();
     }
@@ -967,6 +971,7 @@
         TOW: normalizeTow(document.getElementById("fTow").value)
       };
       if (idx >= 0) rawData[idx] = item; else rawData.push(item);
+      window.rawData = rawData;
       saveToStorage();
       closeModals();
       updateDashboard();
