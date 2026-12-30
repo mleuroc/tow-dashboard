@@ -141,9 +141,6 @@
     .badge-pend { background: rgba(230, 200, 110, 0.14); color: var(--yellow); border-color: rgba(230, 200, 110, 0.35); }
     .badge-area { background: rgba(0, 168, 232, 0.12); color: var(--blue); border-color: rgba(0, 168, 232, 0.25); }
 
-    .care-link { color: var(--blue); font-weight: 600; text-decoration: none; border-bottom: 1px dashed rgba(0, 168, 232, 0.45); }
-    .care-link:hover { color: var(--yellow); border-bottom-color: var(--yellow); }
-
     .icon-btn { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 13px; padding: 4px 6px; border-radius: 6px; }
     .icon-btn:hover { background: var(--bg-input); color: var(--text-main); }
 
@@ -340,7 +337,6 @@
             <th>TOW</th>
             <th>STAGE</th>
             <th>STATUS</th>
-            <th>CARE</th>
             <th>Acciones</th>
           </tr>
         </thead>
@@ -434,6 +430,7 @@
     const PAGE_SIZE = 15;
 
     let rawData = loadSavedData();
+    window.rawData = rawData;
     let selectedState = null;
     let selectedAgent = null;
     let selectedStage = null;
@@ -450,12 +447,6 @@
 
     function getCaseId(r) {
       return String((r && (r["CASE ID"] ?? r.CASE)) || "").trim();
-    }
-
-    function getCareUrl(assigId) {
-      const id = String(assigId ?? "").trim();
-      if (!id) return "";
-      return `https://care.calibercollision.com/Views/AssignmentView.aspx?assign_id=${encodeURIComponent(id)}&fromscheduler=true`;
     }
 
     function escapeText(str) {
@@ -489,6 +480,7 @@
     function clearAllData() {
       if (!confirm("¿Borrar todos los registros cargados y dejar el dashboard vacío?")) return;
       rawData = [];
+      window.rawData = rawData;
       selectedState = null;
       selectedAgent = null;
       selectedStage = null;
@@ -796,20 +788,15 @@
       document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
 
       if (!slice.length) {
-        document.getElementById("detailTableBody").innerHTML = `<tr><td colspan="8" class="empty-state">Sin registros para mostrar.</td></tr>`;
+        document.getElementById("detailTableBody").innerHTML = `<tr><td colspan="7" class="empty-state">Sin registros para mostrar.</td></tr>`;
         return;
       }
 
       document.getElementById("detailTableBody").innerHTML = slice.map(r => {
         const isDone = r.STAGE.toLowerCase() === "completado";
-        const assigRaw = getAssigId(r);
-        const assigVal = escapeText(assigRaw || "-");
+        const assigVal = escapeText(getAssigId(r) || "-");
         const statusVal = escapeText(String(r.STATUS || "").trim() || "-");
         const metaTitle = escapeText([getStateName(r), getCaseId(r) ? `CASE ID: ${getCaseId(r)}` : ""].filter(Boolean).join(" • "));
-        const careUrl = getCareUrl(assigRaw);
-        const careCell = careUrl
-          ? `<a class="care-link" href="${escapeText(careUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeText(careUrl)}">CARE</a>`
-          : `<span style="color:var(--text-muted);">-</span>`;
         return `
           <tr>
             <td style="font-weight:600;">${assigVal}</td>
@@ -818,7 +805,6 @@
             <td><span class="badge badge-area">${normalizeTow(r.TOW)}</span></td>
             <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">${escapeText(r.STAGE)}</span></td>
             <td style="color:var(--text-main);" title="${metaTitle}">${statusVal}</td>
-            <td>${careCell}</td>
             <td>
               <button class="icon-btn" title="Editar" onclick="editRecord(${r._idx})">✎</button>
               <button class="icon-btn" title="Eliminar" onclick="deleteRecord(${r._idx})">🗑</button>
@@ -874,23 +860,39 @@
     }
 
     function parseWorkbook(arrayBuffer) {
-      const wb = XLSX.read(arrayBuffer, { type: "array" });
-      const sheetName = wb.SheetNames.includes("Gestion") ? "Gestion" : wb.SheetNames[0];
-      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
-      if (!rows.length) return alert("El archivo no contiene registros.");
-      rawData = rows.map((r, i) => normalizeRow(r, i));
-      saveToStorage();
-      currentPage = 1;
-      autoSetDateBounds();
-      updateDashboard();
-      closeModals();
+      try {
+        const wb = XLSX.read(arrayBuffer, { type: "array" });
+        const sheetName = wb.SheetNames.includes("Gestion") ? "Gestion" : wb.SheetNames[0];
+        const sheet = wb.Sheets[sheetName];
+        if (!sheet) return alert("No se encontró la hoja en el archivo.");
+
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+        if (!rows.length) return alert("El archivo no contiene registros.");
+
+        rawData = rows.map((r, i) => normalizeRow(r, i));
+        window.rawData = rawData;
+        saveToStorage();
+        currentPage = 1;
+        autoSetDateBounds();
+        updateDashboard();
+        closeModals();
+      } catch (err) {
+        console.error("Error al leer el archivo:", err);
+        alert("No se pudo leer el archivo: " + (err && err.message ? err.message : err));
+      }
     }
 
     function handleFileUpload(event) {
-      const file = event.target.files[0];
+      const input = event.target;
+      const file = input && input.files && input.files[0];
       if (!file) return;
+
       const reader = new FileReader();
-      reader.onload = e => parseWorkbook(e.target.result);
+      reader.onerror = () => alert("Error al leer el archivo desde el equipo.");
+      reader.onload = e => {
+        parseWorkbook(e.target.result);
+        input.value = "";
+      };
       reader.readAsArrayBuffer(file);
     }
 
@@ -948,6 +950,7 @@
     function deleteRecord(idx) {
       if (!confirm("¿Eliminar este registro?")) return;
       rawData.splice(idx, 1);
+      window.rawData = rawData;
       saveToStorage();
       updateDashboard();
     }
@@ -974,6 +977,7 @@
         TOW: normalizeTow(document.getElementById("fTow").value)
       };
       if (idx >= 0) rawData[idx] = item; else rawData.push(item);
+      window.rawData = rawData;
       saveToStorage();
       closeModals();
       updateDashboard();
