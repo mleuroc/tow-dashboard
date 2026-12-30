@@ -1011,8 +1011,8 @@
       const th = document.createElement("th");
       th.dataset.careCol = "1";
       th.textContent = "CARE";
-      const lastTh = headRow.lastElementChild;
-      headRow.insertBefore(th, lastTh || null);
+      const secondTh = headRow.children[1] || null;
+      headRow.insertBefore(th, secondTh);
     }
 
     function renderCareCells() {
@@ -1051,8 +1051,8 @@
           td.appendChild(span);
         }
 
-        const lastTd = tr.lastElementChild;
-        tr.insertBefore(td, lastTd || null);
+        const secondTd = tr.children[1] || null;
+        tr.insertBefore(td, secondTd);
       });
     }
 
