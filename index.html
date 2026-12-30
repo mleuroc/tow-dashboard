@@ -459,12 +459,13 @@
     }
 
     function escapeText(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
-    }
+  const amp = String.fromCharCode(38);
+  return String(str ?? "")
+    .replace(/&/g, amp + "amp;")
+    .replace(/</g, amp + "lt;")
+    .replace(/>/g, amp + "gt;")
+    .replace(/"/g, amp + "quot;");
+}
 
     function loadSavedData() {
       try {
@@ -1096,15 +1097,14 @@
       const val = row["ASSIG ID"] ?? row["ASSIGNMENT"] ?? row["ASSIGNMENT ID"] ?? row["ASSIGNMENT_ID"] ?? row["SEGMENT ID"] ?? "";
       return String(val).trim();
     }
-
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&")
-        .replace(/</g, "<")
-        .replace(/>/g, ">")
-        .replace(/"/g, """);
-    }
-
+function escapeHtml(str) {
+  const amp = String.fromCharCode(38);
+  return String(str ?? "")
+    .replace(/&/g, amp + "amp;")
+    .replace(/</g, amp + "lt;")
+    .replace(/>/g, amp + "gt;")
+    .replace(/"/g, amp + "quot;");
+}
     function renderStatusPanel(statusLabel) {
       const rows = Array.isArray(window.rawData) ? window.rawData : [];
       const matches = rows.filter(r => (String(r?.STATUS || "").trim() || "Sin STATUS") === statusLabel);
