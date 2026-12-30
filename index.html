@@ -989,19 +989,20 @@
   <!-- Addon aislado: Columna CARE con fórmula/link sin tocar cargador ni exportación -->
   <script>
   (function safeCareLinkAddon() {
-    const CARE_BASE_URL = "https://care.calibercollision.com/";
+    const CARE_ASSIGN_BASE = "https://care.calibercollision.com/Views/AssignmentView.aspx?assign_id=";
+    const CARE_ASSIGN_SUFFIX = "&fromscheduler=true";
     const table = document.querySelector("table.detail-table");
     const tbody = document.getElementById("detailTableBody");
     if (!table || !tbody) return;
 
     function buildCareUrl(row) {
       if (!row) return "";
-      const rawCase = String(row["CASE ID"] ?? row.CASE ?? "").trim();
       const rawAssig = String(row["ASSIG ID"] ?? row.ASSIGNMENT ?? row["ASSIGNMENT ID"] ?? "").trim();
-      const id = rawCase || rawAssig;
+      const rawCase = String(row["CASE ID"] ?? row.CASE ?? "").trim();
+      const id = rawAssig || rawCase;
       if (!id) return "";
       if (/^https?:\/\//i.test(id)) return id;
-      return CARE_BASE_URL + encodeURIComponent(id);
+      return CARE_ASSIGN_BASE + encodeURIComponent(id) + CARE_ASSIGN_SUFFIX;
     }
 
     function ensureCareHeader() {
