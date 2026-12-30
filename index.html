@@ -133,10 +133,7 @@
     table.detail-table tbody tr:hover { background: rgba(255, 255, 255, 0.025); }
     .empty-state { text-align: center; color: var(--text-muted); padding: 28px 12px; }
 
-    .care-link {
-      color: var(--blue); font-weight: 700; text-decoration: none;
-      border-bottom: 1px dashed rgba(0, 168, 232, 0.5); padding-bottom: 1px;
-    }
+    .care-link { color: var(--blue); font-weight: 600; text-decoration: none; border-bottom: 1px dashed rgba(0, 168, 232, 0.45); }
     .care-link:hover { color: var(--yellow); border-bottom-color: var(--yellow); }
 
     .badge {
@@ -456,9 +453,9 @@
     }
 
     function getCareUrl(assigId) {
-      const cleanId = String(assigId ?? "").trim();
-      if (!cleanId) return "";
-      return `https://care.calibercollision.com/Views/AssignmentView.aspx?assign_id=${encodeURIComponent(cleanId)}&fromscheduler=true`;
+      const id = String(assigId ?? "").trim();
+      if (!id) return "";
+      return `https://care.calibercollision.com/Views/AssignmentView.aspx?assign_id=${encodeURIComponent(id)}&fromscheduler=true`;
     }
 
     function escapeText(str) {
@@ -813,7 +810,6 @@
         const careCell = careUrl
           ? `<a class="care-link" href="${escapeText(careUrl)}" target="_blank" rel="noopener noreferrer" title="${escapeText(careUrl)}">CARE</a>`
           : `<span style="color:var(--text-muted);">-</span>`;
-
         return `
           <tr>
             <td style="font-weight:600;">${assigVal}</td>
