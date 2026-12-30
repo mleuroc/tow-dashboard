@@ -798,13 +798,20 @@
         String(r.STATUS).toLowerCase().includes(q)
       );
 
-      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      const sorted = [...filtered].sort((a, b) => {
+        const da = a.DATE || "9999-12-31";
+        const db = b.DATE || "9999-12-31";
+        if (da !== db) return da.localeCompare(db);
+        return (a._idx ?? 0) - (b._idx ?? 0);
+      });
+
+      const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
       if (currentPage > totalPages) currentPage = totalPages;
 
       const start = (currentPage - 1) * PAGE_SIZE;
-      const slice = filtered.slice(start, start + PAGE_SIZE);
+      const slice = sorted.slice(start, start + PAGE_SIZE);
 
-      document.getElementById("detailSubtitle").textContent = `Mostrando ${slice.length} de ${filtered.length} registros filtrados`;
+      document.getElementById("detailSubtitle").textContent = `Mostrando ${slice.length} de ${sorted.length} registros filtrados`;
       document.getElementById("pageInfo").textContent = `Página ${currentPage} de ${totalPages}`;
       document.getElementById("prevPageBtn").disabled = currentPage <= 1;
       document.getElementById("nextPageBtn").disabled = currentPage >= totalPages;
