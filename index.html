@@ -300,15 +300,21 @@
     </div>
   </section>
 
-  <!-- BOTTOM CHARTS -->
+  <!-- FOLLOW UPS CASES -->
   <section class="row-bot">
     <div class="card">
-      <div class="card-header"><span class="card-title">Volumen por TOW</span></div>
-      <div class="chart-wrapper" style="min-height: 190px;"><canvas id="horizChart"></canvas></div>
+      <div class="card-header">
+        <span class="card-title">Follow Ups Cases — Completado</span>
+        <span class="card-hint" id="doneStatusCountHint">0 casos</span>
+      </div>
+      <div class="chart-wrapper" style="min-height: 210px;"><canvas id="doneStatusChart"></canvas></div>
     </div>
     <div class="card">
-      <div class="card-header"><span class="card-title">Cantidad de Registros por TOW</span></div>
-      <div class="chart-wrapper" style="min-height: 190px;"><canvas id="vertChart"></canvas></div>
+      <div class="card-header">
+        <span class="card-title">Follow Ups Cases — Pendiente</span>
+        <span class="card-hint" id="pendStatusCountHint">0 casos</span>
+      </div>
+      <div class="chart-wrapper" style="min-height: 210px;"><canvas id="pendStatusChart"></canvas></div>
     </div>
   </section>
 
@@ -448,7 +454,7 @@
     let selectedAgent = null;
     let selectedStage = null;
     let currentPage = 1;
-    let stageChart, dateChart, horizChart, vertChart;
+    let stageChart, dateChart, doneStatusChart, pendStatusChart;
 
     function getStateName(r) {
       return String((r && (r["STATE NAME"] ?? r.ORIGIN)) || "").trim();
@@ -670,6 +676,45 @@
       renderDetailTable(data);
     }
 
+    function buildStatusCounts(rows) {
+      const counts = {};
+      rows.forEach(r => {
+        const st = String(r.STATUS || "").trim() || "Sin STATUS";
+        counts[st] = (counts[st] || 0) + 1;
+      });
+      return Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    }
+
+    function renderStatusBarChart(canvasId, existingChart, rows, barColor) {
+      if (existingChart) existingChart.destroy();
+      const entries = buildStatusCounts(rows);
+      const labels = entries.map(e => e[0]);
+      const values = entries.map(e => e[1]);
+
+      return new Chart(document.getElementById(canvasId), {
+        type: "bar",
+        data: {
+          labels: labels.length ? labels : ["Sin datos"],
+          datasets: [{
+            data: values.length ? values : [0],
+            backgroundColor: barColor,
+            borderRadius: 6,
+            barThickness: 20
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, ticks: { precision: 0 } },
+            y: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
     function renderCharts(data, towCounts) {
       Chart.defaults.color = "#8e8e93";
       Chart.defaults.borderColor = "#26262a";
@@ -716,22 +761,14 @@
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
       });
 
-      const vals = AREAS.map(k => towCounts[k]);
-      const cols = AREAS.map(k => TOW_COLORS[k]);
+      const doneRows = data.filter(r => r.STAGE.toLowerCase() === "completado");
+      const pendRows = data.filter(r => r.STAGE.toLowerCase() !== "completado");
 
-      if (horizChart) horizChart.destroy();
-      horizChart = new Chart(document.getElementById("horizChart"), {
-        type: "bar",
-        data: { labels: AREAS, datasets: [{ data: vals, backgroundColor: cols, borderRadius: 6, barThickness: 22 }] },
-        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true }, y: { grid: { display: false } } } }
-      });
+      document.getElementById("doneStatusCountHint").textContent = `${doneRows.length} casos`;
+      document.getElementById("pendStatusCountHint").textContent = `${pendRows.length} casos`;
 
-      if (vertChart) vertChart.destroy();
-      vertChart = new Chart(document.getElementById("vertChart"), {
-        type: "bar",
-        data: { labels: AREAS, datasets: [{ data: vals, backgroundColor: cols, borderRadius: 8, barThickness: 38 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
-      });
+      doneStatusChart = renderStatusBarChart("doneStatusChart", doneStatusChart, doneRows, "#e6c86e");
+      pendStatusChart = renderStatusBarChart("pendStatusChart", pendStatusChart, pendRows, "#00a8e8");
     }
 
     function renderAgentCards(data) {
@@ -1044,7 +1081,6 @@
       trs.forEach(tr => {
         if (tr.querySelector("td[data-care-col]")) return;
 
-        // Fila vacía de estado
         if (tr.cells.length === 1 && tr.cells[0].colSpan === 7) {
           tr.cells[0].colSpan = 8;
           return;
