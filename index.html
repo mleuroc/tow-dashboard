@@ -216,6 +216,7 @@
         </select>
       </div>
       <button class="btn btn-reset" id="resetStageBtn" onclick="clearStageFilter()">✕ STAGE: <span id="activeStageName"></span></button>
+      <button class="btn btn-reset" id="resetStatusBtn" onclick="clearStatusFilter()">✕ STATUS: <span id="activeStatusName"></span></button>
       <button class="btn btn-reset" id="resetStateBtn" onclick="clearStateFilter()">✕ STATE NAME: <span id="activeStateName"></span></button>
       <button class="btn btn-reset" id="resetAgentBtn" onclick="clearAgentFilter()">✕ AGENT: <span id="activeAgentName"></span></button>
       <button class="btn btn-danger" onclick="clearAllData()">🗑 Limpiar datos</button>
@@ -300,21 +301,21 @@
     </div>
   </section>
 
-  <!-- FOLLOW UPS CASES -->
+  <!-- FOLLOW UPS CASES (VERTICAL + INTERACTIVO + COLOR POR STATUS) -->
   <section class="row-bot">
     <div class="card">
       <div class="card-header">
-        <span class="card-title">Follow Ups Cases — Completado</span>
-        <span class="card-hint" id="doneStatusCountHint">0 casos</span>
+        <span class="card-title">Completed Cases</span>
+        <span class="card-hint" id="doneStatusCountHint">0 casos • Clic en barra para filtrar</span>
       </div>
-      <div class="chart-wrapper" style="min-height: 210px;"><canvas id="doneStatusChart"></canvas></div>
+      <div class="chart-wrapper" style="min-height: 240px;"><canvas id="doneStatusChart"></canvas></div>
     </div>
     <div class="card">
       <div class="card-header">
-        <span class="card-title">Follow Ups Cases — Pendiente</span>
-        <span class="card-hint" id="pendStatusCountHint">0 casos</span>
+        <span class="card-title">Follow Ups Cases</span>
+        <span class="card-hint" id="pendStatusCountHint">0 casos • Clic en barra para filtrar</span>
       </div>
-      <div class="chart-wrapper" style="min-height: 210px;"><canvas id="pendStatusChart"></canvas></div>
+      <div class="chart-wrapper" style="min-height: 240px;"><canvas id="pendStatusChart"></canvas></div>
     </div>
   </section>
 
@@ -368,7 +369,7 @@
   <section class="card" id="statusSectionCard">
     <div class="card-header">
       <span class="card-title">Resumen por STATUS (dinámico)</span>
-      <span class="card-hint" id="statusSummaryHint">Selecciona un valor arriba para filtrar la tabla</span>
+      <span class="card-hint" id="statusSummaryHint">Selecciona un valor arriba o en Follow Ups Cases para filtrar</span>
     </div>
     <div class="table-wrap">
       <table class="detail-table">
@@ -445,6 +446,11 @@
   <script>
     const AREAS = ["Agero", "Urgently", "inbound", "Other"];
     const TOW_COLORS = { Agero: "#e6c86e", Urgently: "#00a8e8", inbound: "#c27893", Other: "#e05a47" };
+    const STATUS_PALETTE = [
+      "#e6c86e", "#00a8e8", "#c27893", "#e05a47", "#4ade80",
+      "#a78bfa", "#fb923c", "#2dd4bf", "#f472b6", "#60a5fa",
+      "#facc15", "#34d399"
+    ];
     const STORAGE_KEY = "tow_dashboard_records_v1";
     const PAGE_SIZE = 15;
 
@@ -453,8 +459,18 @@
     let selectedState = null;
     let selectedAgent = null;
     let selectedStage = null;
+    let selectedStatus = null;
     let currentPage = 1;
     let stageChart, dateChart, doneStatusChart, pendStatusChart;
+
+    function getStatusColor(statusLabel) {
+      const label = String(statusLabel || "Sin STATUS").trim();
+      let hash = 0;
+      for (let i = 0; i < label.length; i++) {
+        hash = (hash * 31 + label.charCodeAt(i)) >>> 0;
+      }
+      return STATUS_PALETTE[hash % STATUS_PALETTE.length];
+    }
 
     function getStateName(r) {
       return String((r && (r["STATE NAME"] ?? r.ORIGIN)) || "").trim();
@@ -504,10 +520,13 @@
       selectedState = null;
       selectedAgent = null;
       selectedStage = null;
+      selectedStatus = null;
       currentPage = 1;
       document.getElementById("resetStageBtn").style.display = "none";
+      document.getElementById("resetStatusBtn").style.display = "none";
       document.getElementById("resetStateBtn").style.display = "none";
       document.getElementById("resetAgentBtn").style.display = "none";
+      document.getElementById("statusFilter").value = "ALL";
       document.getElementById("startDate").value = "";
       document.getElementById("endDate").value = "";
       localStorage.removeItem(STORAGE_KEY);
@@ -581,6 +600,10 @@
         if (end && r.DATE > end) return false;
         if (!opts.ignoreArea && area !== "ALL" && normalizeTow(r.TOW) !== normalizeTow(area)) return false;
         if (!opts.ignoreStage && selectedStage && r.STAGE.toLowerCase() !== selectedStage.toLowerCase()) return false;
+        if (!opts.ignoreStatus && selectedStatus) {
+          const st = String(r.STATUS || "").trim() || "Sin STATUS";
+          if (st !== selectedStatus) return false;
+        }
         if (selectedState && getStateName(r).toLowerCase() !== selectedState.toLowerCase()) return false;
         if (!opts.ignoreAgent && selectedAgent && r.AGENT.toLowerCase() !== selectedAgent.toLowerCase()) return false;
         return true;
@@ -597,6 +620,23 @@
 
     function toggleStageFilter(stage) { setStageFilter(selectedStage === stage ? null : stage); }
     function clearStageFilter() { setStageFilter(null); }
+
+    function setStatusFilter(statusLabel) {
+      selectedStatus = (statusLabel && statusLabel !== "ALL") ? statusLabel : null;
+      currentPage = 1;
+      const sel = document.getElementById("statusFilter");
+      if (sel) sel.value = selectedStatus || "ALL";
+      document.getElementById("resetStatusBtn").style.display = selectedStatus ? "inline-flex" : "none";
+      document.getElementById("activeStatusName").textContent = selectedStatus || "";
+      updateDashboard();
+      if (sel) sel.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    function toggleStatusFilter(statusLabel) {
+      setStatusFilter(selectedStatus === statusLabel ? null : statusLabel);
+    }
+
+    function clearStatusFilter() { setStatusFilter(null); }
 
     function toggleAreaFilter(area) {
       const sel = document.getElementById("areaFilter");
@@ -622,6 +662,45 @@
       currentPage = 1;
       document.getElementById("resetStateBtn").style.display = "none";
       updateDashboard();
+    }
+
+    function syncStatusSelectAndSummary(baseForStatus) {
+      const sel = document.getElementById("statusFilter");
+      const tbody = document.getElementById("statusSummaryBody");
+      const counts = {};
+      baseForStatus.forEach(r => {
+        const st = String(r.STATUS || "").trim() || "Sin STATUS";
+        counts[st] = (counts[st] || 0) + 1;
+      });
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+      if (sel) {
+        const current = selectedStatus || "ALL";
+        const opts = [`<option value="ALL">TODOS</option>`].concat(
+          entries.map(([st]) => `<option value="${escapeText(st)}">${escapeText(st)}</option>`)
+        );
+        sel.innerHTML = opts.join("");
+        sel.value = entries.some(([st]) => st === current) ? current : "ALL";
+      }
+
+      if (tbody) {
+        if (!entries.length) {
+          tbody.innerHTML = `<tr><td colspan="3" class="empty-state">Sin datos de STATUS</td></tr>`;
+        } else {
+          const total = baseForStatus.length || 1;
+          tbody.innerHTML = entries.map(([st, cnt]) => {
+            const pct = ((cnt / total) * 100).toFixed(1).replace(".", ",") + "%";
+            const color = getStatusColor(st);
+            return `
+              <tr data-status-label="${escapeText(st)}">
+                <td><span class="dot" style="background:${color};"></span><strong>${escapeText(st)}</strong></td>
+                <td>${cnt}</td>
+                <td>${pct}</td>
+              </tr>
+            `;
+          }).join("");
+        }
+      }
     }
 
     function updateKpiStates(baseData) {
@@ -662,15 +741,18 @@
 
     function updateDashboard() {
       syncIndexes();
-      const baseData = getFilteredData({ ignoreStage: true, ignoreArea: true });
+      const baseData = getFilteredData({ ignoreStage: true, ignoreArea: true, ignoreStatus: true });
       const { towCounts } = updateKpiStates(baseData);
+      const dataForCharts = getFilteredData({ ignoreStatus: true });
       const data = getFilteredData();
+
+      syncStatusSelectAndSummary(baseData);
 
       document.getElementById("donutTotal").textContent = data.length.toLocaleString("es-CO");
       document.getElementById("legDone").textContent = data.filter(r => r.STAGE.toLowerCase() === "completado").length;
       document.getElementById("legPend").textContent = data.filter(r => r.STAGE.toLowerCase() !== "completado").length;
 
-      renderCharts(data, towCounts);
+      renderCharts(dataForCharts, towCounts);
       updateMapColors(data);
       renderAgentCards(getFilteredData({ ignoreAgent: true }));
       renderDetailTable(data);
@@ -685,11 +767,13 @@
       return Object.entries(counts).sort((a, b) => b[1] - a[1]);
     }
 
-    function renderStatusBarChart(canvasId, existingChart, rows, barColor) {
+    function renderStatusBarChart(canvasId, existingChart, rows) {
       if (existingChart) existingChart.destroy();
       const entries = buildStatusCounts(rows);
       const labels = entries.map(e => e[0]);
       const values = entries.map(e => e[1]);
+      const colors = labels.map(st => getStatusColor(st));
+      const borderColors = labels.map(st => (selectedStatus === st ? "#ffffff" : "transparent"));
 
       return new Chart(document.getElementById(canvasId), {
         type: "bar",
@@ -697,19 +781,32 @@
           labels: labels.length ? labels : ["Sin datos"],
           datasets: [{
             data: values.length ? values : [0],
-            backgroundColor: barColor,
+            backgroundColor: labels.length ? colors : ["#26262a"],
+            borderColor: labels.length ? borderColors : ["transparent"],
+            borderWidth: labels.map(st => (selectedStatus === st ? 2 : 0)),
             borderRadius: 6,
-            barThickness: 20
+            maxBarThickness: 44
           }]
         },
         options: {
-          indexAxis: "y",
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          onClick: (_event, elements) => {
+            if (!elements || !elements.length || !labels.length) return;
+            const idx = elements[0].index;
+            toggleStatusFilter(labels[idx]);
+          },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.parsed.y} registros (clic para filtrar)`
+              }
+            }
+          },
           scales: {
-            x: { beginAtZero: true, ticks: { precision: 0 } },
-            y: { grid: { display: false } }
+            y: { beginAtZero: true, ticks: { precision: 0 } },
+            x: { grid: { display: false } }
           }
         }
       });
@@ -764,11 +861,11 @@
       const doneRows = data.filter(r => r.STAGE.toLowerCase() === "completado");
       const pendRows = data.filter(r => r.STAGE.toLowerCase() !== "completado");
 
-      document.getElementById("doneStatusCountHint").textContent = `${doneRows.length} casos`;
-      document.getElementById("pendStatusCountHint").textContent = `${pendRows.length} casos`;
+      document.getElementById("doneStatusCountHint").textContent = `${doneRows.length} casos • Clic en barra para filtrar`;
+      document.getElementById("pendStatusCountHint").textContent = `${pendRows.length} casos • Clic en barra para filtrar`;
 
-      doneStatusChart = renderStatusBarChart("doneStatusChart", doneStatusChart, doneRows, "#e6c86e");
-      pendStatusChart = renderStatusBarChart("pendStatusChart", pendStatusChart, pendRows, "#00a8e8");
+      doneStatusChart = renderStatusBarChart("doneStatusChart", doneStatusChart, doneRows);
+      pendStatusChart = renderStatusBarChart("pendStatusChart", pendStatusChart, pendRows);
     }
 
     function renderAgentCards(data) {
@@ -863,7 +960,8 @@
         const assigVal = escapeText(getAssigId(r) || "-");
         const towLabel = normalizeTow(r.TOW);
         const towClass = getTowBadgeClass(towLabel);
-        const statusVal = escapeText(String(r.STATUS || "").trim() || "-");
+        const rawStatus = String(r.STATUS || "").trim() || "-";
+        const statusColor = getStatusColor(rawStatus);
         const metaTitle = escapeText([getStateName(r), getCaseId(r) ? `CASE ID: ${getCaseId(r)}` : ""].filter(Boolean).join(" • "));
         return `
           <tr data-row-idx="${r._idx}">
@@ -872,7 +970,9 @@
             <td style="font-weight:600;">${escapeText(r.AGENT || "-")}</td>
             <td><span class="badge ${towClass}">${escapeText(towLabel)}</span></td>
             <td><span class="badge ${isDone ? "badge-done" : "badge-pend"}">${escapeText(r.STAGE)}</span></td>
-            <td style="color:var(--text-main);" title="${metaTitle}">${statusVal}</td>
+            <td title="${metaTitle}">
+              <span class="badge" style="background:rgba(255,255,255,0.04);color:${statusColor};border-color:${statusColor}55;">${escapeText(rawStatus)}</span>
+            </td>
             <td>
               <button class="icon-btn" title="Editar" onclick="editRecord(${r._idx})">✎</button>
               <button class="icon-btn" title="Eliminar" onclick="deleteRecord(${r._idx})">🗑</button>
@@ -1038,6 +1138,14 @@
 
     document.getElementById("startDate").addEventListener("change", () => { currentPage = 1; updateDashboard(); });
     document.getElementById("endDate").addEventListener("change", () => { currentPage = 1; updateDashboard(); });
+    document.getElementById("statusFilter").addEventListener("change", (e) => {
+      const val = e.target.value || "ALL";
+      selectedStatus = val === "ALL" ? null : val;
+      currentPage = 1;
+      document.getElementById("resetStatusBtn").style.display = selectedStatus ? "inline-flex" : "none";
+      document.getElementById("activeStatusName").textContent = selectedStatus || "";
+      updateDashboard();
+    });
 
     autoSetDateBounds();
     updateDashboard();
@@ -1185,7 +1293,7 @@
       tbody.querySelectorAll("tr").forEach((tr) => {
         const firstCell = tr.cells && tr.cells[0];
         if (!firstCell) return;
-        const label = firstCell.textContent.trim();
+        const label = tr.dataset.statusLabel || firstCell.textContent.trim();
         if (!label || label === "Sin datos de STATUS") return;
         tr.dataset.statusLabel = label;
         tr.style.cursor = "pointer";
